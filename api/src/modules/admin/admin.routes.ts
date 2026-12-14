@@ -5,6 +5,7 @@ import { broadcastService } from '../broadcast/broadcast.service';
 import { sharedStore } from '../common/store';
 import { prisma } from '../common/prisma';
 import { mediaService } from '../media/media.service';
+import { authenticateStaff } from '../../plugins/auth';
 
 const CreateSellerSchema = z.object({
   businessName: z.string().min(2),
@@ -101,7 +102,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
   fastify.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0];
     if (path === '/api/v1/admin/login') return;
-    await fastify.authenticateStaff(request, reply);
+    await authenticateStaff(request, reply);
   });
 
   // 0. Admin Login (JWT-backed)

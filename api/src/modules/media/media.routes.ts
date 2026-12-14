@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { mediaService } from './media.service';
+import { authenticateStaff } from '../../plugins/auth';
 
 const UploadSchema = z.object({
   file: z.string().min(1),
@@ -60,7 +61,7 @@ export async function mediaRoutes(fastify: FastifyInstance) {
   // 3. Delete an entity's media folder (admin only)
   fastify.delete(
     '/api/v1/media/folder',
-    { onRequest: [fastify.authenticateStaff] },
+    { onRequest: [authenticateStaff] },
     async (request, reply) => {
       const { entityType, entityId } = (request.query as {
         entityType?: string;

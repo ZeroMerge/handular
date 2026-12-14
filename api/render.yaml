@@ -7,7 +7,7 @@ services:
     rootDir: api
     autoDeploy: false
     healthCheckPath: /health
-    buildCommand: npm install --no-audit --no-fund && ./node_modules/.bin/prisma generate && ./node_modules/.bin/prisma db push --skip-generate && npm run build
+    buildCommand: npm install --include=dev --no-audit --no-fund && ./node_modules/.bin/prisma generate && ./node_modules/.bin/prisma db push --skip-generate && npm run build
     startCommand: npm start
     envVars:
       - key: NODE_ENV

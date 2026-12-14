@@ -6,7 +6,7 @@ services:
     region: oregon
     autoDeploy: false
     healthCheckPath: /health
-    buildCommand: npm install --no-audit --no-fund && npx prisma generate && npm run build
+    buildCommand: npm install --no-audit --no-fund && npx prisma generate && npx prisma db push --skip-generate && npm run build
     startCommand: npm start
     envVars:
       - key: NODE_ENV

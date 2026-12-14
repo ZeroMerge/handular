@@ -166,17 +166,68 @@ export function App() {
   const [editSellerBankName, setEditSellerBankName] = useState('');
   const [editSellerAccountNumber, setEditSellerAccountNumber] = useState('');
   const [editSellerAccountName, setEditSellerAccountName] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  const adminFetch = async (url: string, init: RequestInit = {}) => {
+    const token = localStorage.getItem('handular_admin_token');
+    const headers = new Headers(init.headers || {});
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    const res = await fetch(url, { ...init, headers });
+    if (res.status === 401) {
+      handleSignOut();
+    }
+    return res;
+  };
+
+  const handleUploadStallPhoto = async (
+    file: File,
+    target: 'new' | 'edit',
+    sellerId?: string
+  ) => {
+    setUploadingPhoto(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      const res = await adminFetch(`${API_BASE_URL}/api/v1/media/upload`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          file: dataUrl,
+          entityType: 'vendors',
+          entityId: sellerId || `new-${Date.now()}`,
+          publicId: 'stall-photo',
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (target === 'new') setNewSellerStallPhoto(data.url);
+        else setEditSellerStallPhoto(data.url);
+        setActionMessage('Stall photo uploaded.');
+      }
+    } catch (err) {
+      console.error('Failed to upload stall photo:', err);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
 
   const fetchDashboardData = async () => {
     setIsRefreshing(true);
     try {
       const [metricsRes, requestsRes, reviewsRes, sellersRes, dealsRes, auditRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/v1/admin/metrics`),
-        fetch(`${API_BASE_URL}/api/v1/admin/requests`),
-        fetch(`${API_BASE_URL}/api/v1/admin/reviews`),
-        fetch(`${API_BASE_URL}/api/v1/admin/sellers`),
-        fetch(`${API_BASE_URL}/api/v1/admin/deals`),
-        fetch(`${API_BASE_URL}/api/v1/admin/audit-logs`),
+        adminFetch(`${API_BASE_URL}/api/v1/admin/metrics`),
+        adminFetch(`${API_BASE_URL}/api/v1/admin/requests`),
+        adminFetch(`${API_BASE_URL}/api/v1/admin/reviews`),
+        adminFetch(`${API_BASE_URL}/api/v1/admin/sellers`),
+        adminFetch(`${API_BASE_URL}/api/v1/admin/deals`),
+        adminFetch(`${API_BASE_URL}/api/v1/admin/audit-logs`),
       ]);
 
       if (metricsRes.ok) {
@@ -281,7 +332,7 @@ export function App() {
     setActionMessage(`Offer for ${reviewToApprove.brand} ${reviewToApprove.model} approved & published in real time!`);
 
     try {
-      await fetch(`${API_BASE_URL}/api/v1/admin/reviews/${reviewToApprove.id}/approve`, {
+      await adminFetch(`${API_BASE_URL}/api/v1/admin/reviews/${reviewToApprove.id}/approve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -330,7 +381,7 @@ export function App() {
     setActionMessage(`Offer declined and seller notified in real time.`);
 
     try {
-      await fetch(`${API_BASE_URL}/api/v1/admin/reviews/${reviewToReject.id}/reject`, {
+      await adminFetch(`${API_BASE_URL}/api/v1/admin/reviews/${reviewToReject.id}/reject`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -371,7 +422,7 @@ export function App() {
     setActionMessage('Request re-broadcasted to verified campus sellers in real time!');
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/admin/requests/${requestId}/broadcast`, {
+      const res = await adminFetch(`${API_BASE_URL}/api/v1/admin/requests/${requestId}/broadcast`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
@@ -388,7 +439,7 @@ export function App() {
 
   const handleSimulateOffer = async (requestId: string) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/admin/requests/${requestId}/simulate-offer`, {
+      const res = await adminFetch(`${API_BASE_URL}/api/v1/admin/requests/${requestId}/simulate-offer`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
@@ -423,7 +474,7 @@ export function App() {
     setActionMessage(`Deal moved to ${stage === 'INSPECTION' ? 'Campus Desk Inspection' : stage === 'SUCCESSFUL' ? 'Completed & Paid' : stage} in real time.`);
 
     try {
-      await fetch(`${API_BASE_URL}/api/v1/admin/deals/${dealId}/stage`, {
+      await adminFetch(`${API_BASE_URL}/api/v1/admin/deals/${dealId}/stage`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -440,7 +491,7 @@ export function App() {
   const handleCreateSeller = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/admin/sellers`, {
+      const res = await adminFetch(`${API_BASE_URL}/api/v1/admin/sellers`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -499,7 +550,7 @@ export function App() {
     e.preventDefault();
     if (!editingSeller) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/admin/sellers/${editingSeller.id}`, {
+      const res = await adminFetch(`${API_BASE_URL}/api/v1/admin/sellers/${editingSeller.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -2233,6 +2284,32 @@ export function App() {
               />
             </div>
 
+            <div>
+              <span className="block text-xs font-normal text-[#555555] mb-1.5">Stall / Shopfront Photo</span>
+              <div className="flex items-center gap-3">
+                {newSellerStallPhoto && (
+                  <img
+                    src={newSellerStallPhoto}
+                    alt="Stall preview"
+                    className="w-12 h-12 rounded-[6px] object-cover bg-[#eceae2] shrink-0"
+                  />
+                )}
+                <label className="h-9 px-3 rounded-[6px] bg-[#eceae2] hover:bg-[#e4e1d7] text-xs text-[#10393b] flex items-center cursor-pointer transition-colors">
+                  <span>{uploadingPhoto ? 'Uploading...' : 'Upload Photo'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingPhoto}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadStallPhoto(f, 'new');
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+
             <div className="p-3.5 rounded-[8px] bg-[#eceae2] space-y-3">
               <span className="block text-[11px] font-medium text-[#777777] uppercase tracking-wider">
                 Escrow Payout Bank Details
@@ -2373,6 +2450,32 @@ export function App() {
                 onChange={(e) => setEditSellerLocation(e.target.value)}
                 className="w-full h-10 px-3 rounded-[6px] bg-[#eceae2] focus:bg-white text-sm text-[#10393b] outline-none focus:ring-2 focus:ring-[#30c5ce]/30 font-normal border-0"
               />
+            </div>
+
+            <div>
+              <span className="block text-xs font-normal text-[#555555] mb-1.5">Stall / Shopfront Photo</span>
+              <div className="flex items-center gap-3">
+                {editSellerStallPhoto && (
+                  <img
+                    src={editSellerStallPhoto}
+                    alt="Stall preview"
+                    className="w-12 h-12 rounded-[6px] object-cover bg-[#eceae2] shrink-0"
+                  />
+                )}
+                <label className="h-9 px-3 rounded-[6px] bg-[#eceae2] hover:bg-[#e4e1d7] text-xs text-[#10393b] flex items-center cursor-pointer transition-colors">
+                  <span>{uploadingPhoto ? 'Uploading...' : 'Upload New Photo'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingPhoto}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadStallPhoto(f, 'edit', editingSeller?.id);
+                    }}
+                  />
+                </label>
+              </div>
             </div>
 
             <div className="p-3.5 rounded-[8px] bg-[#eceae2] space-y-3">

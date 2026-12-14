@@ -2,15 +2,6 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../common/prisma';
 
-function decodeToken(token: string): { sub: string; email: string } | null {
-  try {
-    const raw = Buffer.from(token, 'base64').toString('utf-8');
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-}
-
 const CreateChatSchema = z.object({
   title: z.string().optional().default('New Sourcing Request'),
   messages: z.array(z.any()).optional().default([]),
@@ -33,7 +24,13 @@ export async function chatRoutes(fastify: FastifyInstance) {
         return null;
       }
       const token = authHeader.split(' ')[1];
-      const decoded = decodeToken(token);
+      let decoded: { sub?: string; email?: string };
+      try {
+        decoded = fastify.jwt.verify<{ sub?: string; email?: string }>(token);
+      } catch {
+        reply.status(401).send({ error: 'Invalid or expired token' });
+        return null;
+      }
       if (!decoded || !decoded.sub) {
         reply.status(401).send({ error: 'Invalid or expired token' });
         return null;

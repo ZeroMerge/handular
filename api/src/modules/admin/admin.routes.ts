@@ -96,18 +96,39 @@ function recordAudit(
 }
 
 export async function adminRoutes(fastify: FastifyInstance) {
-  // 0. Simple Admin Login (email & password)
+  // Protect all admin routes except /api/v1/admin/login
+  fastify.addHook('onRequest', async (request, reply) => {
+    const path = request.url.split('?')[0];
+    if (path === '/api/v1/admin/login') return;
+    await fastify.authenticateStaff(request, reply);
+  });
+
+  // 0. Admin Login (JWT-backed)
   fastify.post('/api/v1/admin/login', async (request, reply) => {
     const { email, password } = (request.body as any) || {};
     if (!email || !password) {
       return reply.status(400).send({ error: 'Email and password are required' });
     }
-    if (email.toLowerCase().includes('admin') || email.toLowerCase().includes('staff') || password === 'admin123') {
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const expectedEmail = (process.env.ADMIN_EMAIL || 'admin@handular.com').toLowerCase().trim();
+    const expectedPassword = process.env.ADMIN_PASSWORD || (process.env.NODE_ENV !== 'production' ? 'admin123' : '');
+
+    const isValid =
+      expectedPassword &&
+      normalizedEmail === expectedEmail &&
+      password === expectedPassword;
+
+    if (isValid) {
+      const token = fastify.jwt.sign(
+        { sub: 'admin-staff', email: normalizedEmail, role: 'ADMIN' },
+        { expiresIn: '7d' }
+      );
       return reply.send({
-        token: 'handular-admin-session-token',
+        token,
         user: {
-          email: email.toLowerCase(),
-          name: email.split('@')[0],
+          email: normalizedEmail,
+          name: normalizedEmail.split('@')[0],
           role: 'ADMIN',
         },
       });

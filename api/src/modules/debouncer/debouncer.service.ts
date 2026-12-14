@@ -250,18 +250,31 @@ export class DebouncerService {
       structured = this.parseTextHeuristics(memBatch.rawMessages);
     }
 
-    // Format photos
+    const offerId = `rev-${Date.now()}`;
+    const requestToken = targetRequest ? targetRequest.publicToken : 'REQ-86SB';
+
+    // Upload inbound vendor photos permanently into structured Cloudinary folder
     const rawPhotos = memBatch.rawPhotoUrls.length > 0
       ? memBatch.rawPhotoUrls
       : [
           'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1000&q=80',
         ];
-    const photos = rawPhotos.map((p) => mediaService.formatAvifUrl(p));
+    const photos = await Promise.all(
+      rawPhotos.map(async (p, idx) => {
+        if (memBatch.rawPhotoUrls.length > 0) {
+          const uploaded = await mediaService.uploadToFolder(
+            p,
+            `handular/requests/${requestToken}/offers/${offerId}`,
+            `photo-${idx + 1}`
+          );
+          return uploaded.url;
+        }
+        return mediaService.formatAvifUrl(p);
+      })
+    );
 
     const isHighConfidence = (structured.confidenceScore || 0) >= 0.85 && structured.price > 0;
     const reviewStatus = isHighConfidence ? ReviewStatus.AUTO_APPROVED : ReviewStatus.PENDING_REVIEW;
-
-    const offerId = `rev-${Date.now()}`;
 
     // Step 2: Push offer to sharedStore.reviews (so it surfaces in Admin Review instantly!)
     sharedStore.addReview({

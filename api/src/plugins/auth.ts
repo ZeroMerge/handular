@@ -3,12 +3,19 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 export interface AuthenticatedUser {
   id: string;
   email?: string;
-  role: 'ADMIN' | 'STAFF';
+  role: 'ADMIN' | 'STAFF' | 'STUDENT';
 }
 
 declare module 'fastify' {
-  interface FastifyRequest {
-    user?: AuthenticatedUser;
+  interface FastifyInstance {
+    authenticateStaff: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
+  }
+}
+
+declare module '@fastify/jwt' {
+  interface FastifyJWT {
+    payload: { sub?: string; id?: string; email?: string; role?: 'ADMIN' | 'STAFF' | 'STUDENT' };
+    user: AuthenticatedUser;
   }
 }
 
@@ -17,11 +24,10 @@ export async function authPlugin(fastify: FastifyInstance) {
     'authenticateStaff',
     async (request: FastifyRequest, reply: FastifyReply) => {
       const authHeader = request.headers.authorization;
-      const jwtSecret = process.env.SUPABASE_JWT_SECRET;
       const isDev = process.env.NODE_ENV !== 'production';
 
-      // Local development convenience bypass when header missing
-      if (isDev && (!authHeader || !jwtSecret || jwtSecret.includes('placeholder') || jwtSecret.includes('local-jwt-secret'))) {
+      // Local development convenience bypass when no Authorization header is sent
+      if (isDev && !authHeader) {
         request.user = {
           id: 'dev-staff-id',
           email: 'admin@handular.com',
@@ -34,23 +40,25 @@ export async function authPlugin(fastify: FastifyInstance) {
         return reply.status(401).send({ error: 'Missing or invalid Authorization header' });
       }
 
-      const token = authHeader.split(' ')[1];
       try {
-        // In production: verify Supabase JWT
-        // Simple base64 token decode for signature / payload check
-        const parts = token.split('.');
-        if (parts.length === 3) {
-          const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf-8'));
-          request.user = {
-            id: payload.sub || payload.id,
-            email: payload.email,
-            role: payload.role || 'STAFF',
-          };
-          return;
+        const decoded = await request.jwtVerify<{
+          sub?: string;
+          id?: string;
+          email?: string;
+          role?: 'ADMIN' | 'STAFF' | 'STUDENT';
+        }>();
+
+        if (decoded.role !== 'ADMIN' && decoded.role !== 'STAFF') {
+          return reply.status(403).send({ error: 'Forbidden: Staff access required' });
         }
-        throw new Error('Malformed JWT token structure');
-      } catch (err: any) {
-        return reply.status(401).send({ error: 'Unauthorized: Invalid Supabase token' });
+
+        request.user = {
+          id: decoded.sub || decoded.id || 'staff',
+          email: decoded.email,
+          role: decoded.role,
+        };
+      } catch {
+        return reply.status(401).send({ error: 'Unauthorized: Invalid or expired token' });
       }
     }
   );

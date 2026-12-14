@@ -3,6 +3,7 @@ import { ProductCategory, RequestStatus } from '@prisma/client';
 import { z } from 'zod';
 import { broadcastService } from '../broadcast/broadcast.service';
 import { prisma } from '../common/prisma';
+import { emailService } from '../email/email.service';
 
 const CreateRequestSchema = z.object({
   buyerName: z.string().min(2),
@@ -281,6 +282,20 @@ export async function requestRoutes(fastify: FastifyInstance) {
       }
     } catch (notifyErr) {
       console.warn('Post-deal seller notify error:', notifyErr);
+    }
+
+    // Email deal confirmation + pickup PIN to student if buyerEmail exists
+    if (reqRecord.buyerEmail) {
+      emailService
+        .sendDealConfirmationEmail({
+          to: reqRecord.buyerEmail,
+          buyerName: reqRecord.buyerName,
+          publicToken: reqRecord.publicToken,
+          trackingCode: reqRecord.trackingCode,
+          deviceName: `${offer.brand} ${offer.model}`,
+          price: Number(offer.price),
+        })
+        .catch(() => {});
     }
 
     return {

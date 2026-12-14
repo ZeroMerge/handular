@@ -1,5 +1,6 @@
 import fastify from 'fastify';
 import cors from '@fastify/cors';
+import fastifyJwt from '@fastify/jwt';
 import dotenv from 'dotenv';
 import { prisma } from './modules/common/prisma';
 import { requestRoutes } from './modules/requests/requests.routes';
@@ -7,6 +8,7 @@ import { adminRoutes } from './modules/admin/admin.routes';
 import { webhookRoutes } from './modules/webhooks/webhooks.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { chatRoutes } from './modules/chats/chat.routes';
+import { mediaRoutes } from './modules/media/media.routes';
 import { debouncerService } from './modules/debouncer/debouncer.service';
 import { telegramService } from './modules/telegram/telegram.service';
 import { authPlugin } from './plugins/auth';
@@ -14,6 +16,7 @@ import { authPlugin } from './plugins/auth';
 dotenv.config();
 
 const server = fastify({
+  bodyLimit: 10 * 1024 * 1024, // 10MB for photo uploads
   logger: {
     level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
   },
@@ -148,6 +151,9 @@ async function main() {
   });
 
   // Register plugins
+  await server.register(fastifyJwt, {
+    secret: process.env.SUPABASE_JWT_SECRET || 'handular-dev-jwt-secret',
+  });
   await server.register(authPlugin);
 
   // Register feature route modules
@@ -156,6 +162,7 @@ async function main() {
   await server.register(webhookRoutes);
   await server.register(authRoutes);
   await server.register(chatRoutes);
+  await server.register(mediaRoutes);
 
   // Setup periodic background debouncer sweeper (runs every 15s)
   setInterval(async () => {

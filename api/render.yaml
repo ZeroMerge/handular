@@ -37,6 +37,14 @@ services:
         sync: false
       - key: SUPABASE_JWT_SECRET
         sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: Handular <noreply@handular.com>
       - key: EVOLUTION_API_URL
         sync: false
       - key: EVOLUTION_API_KEY

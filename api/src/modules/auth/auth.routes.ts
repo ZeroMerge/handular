@@ -2,6 +2,10 @@ import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import crypto from 'crypto';
 import { prisma } from '../common/prisma';
+import { emailService } from '../email/email.service';
+
+// In-memory 6-digit password reset codes (15-min TTL)
+const resetCodes = new Map<string, { code: string; expiresAt: number }>();
 
 // Simple, zero-dependency robust password hashing using native crypto
 function hashPassword(password: string): string {
@@ -15,20 +19,6 @@ function verifyPassword(password: string, stored: string): boolean {
   if (!salt || !key) return false;
   const hash = crypto.scryptSync(password, salt, 64).toString('hex');
   return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(key, 'hex'));
-}
-
-function generateToken(userId: string, email: string): string {
-  const payload = { sub: userId, email, iat: Date.now() };
-  return Buffer.from(JSON.stringify(payload)).toString('base64');
-}
-
-function decodeToken(token: string): { sub: string; email: string } | null {
-  try {
-    const raw = Buffer.from(token, 'base64').toString('utf-8');
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
 }
 
 const RegisterSchema = z.object({
@@ -77,7 +67,12 @@ export async function authRoutes(fastify: FastifyInstance) {
       },
     });
 
-    const token = generateToken(user.id, user.email);
+    const token = fastify.jwt.sign(
+      { sub: user.id, email: user.email, role: 'STUDENT' },
+      { expiresIn: '7d' }
+    );
+
+    emailService.sendWelcomeEmail(user.email, user.fullName).catch(() => {});
 
     return reply.status(201).send({
       message: 'Account created successfully',
@@ -113,7 +108,10 @@ export async function authRoutes(fastify: FastifyInstance) {
       return reply.status(401).send({ error: 'Invalid email or password' });
     }
 
-    const token = generateToken(user.id, user.email);
+    const token = fastify.jwt.sign(
+      { sub: user.id, email: user.email, role: 'STUDENT' },
+      { expiresIn: '7d' }
+    );
 
     return reply.send({
       message: 'Logged in successfully',
@@ -137,8 +135,13 @@ export async function authRoutes(fastify: FastifyInstance) {
     }
 
     const token = authHeader.split(' ')[1];
-    const decoded = decodeToken(token);
-    if (!decoded) {
+    let decoded: { sub?: string; email?: string };
+    try {
+      decoded = fastify.jwt.verify<{ sub?: string; email?: string }>(token);
+    } catch {
+      return reply.status(401).send({ error: 'Invalid or expired token' });
+    }
+    if (!decoded?.sub) {
       return reply.status(401).send({ error: 'Invalid token' });
     }
 
@@ -191,8 +194,13 @@ export async function authRoutes(fastify: FastifyInstance) {
     }
 
     const token = authHeader.split(' ')[1];
-    const decoded = decodeToken(token);
-    if (!decoded) {
+    let decoded: { sub?: string; email?: string };
+    try {
+      decoded = fastify.jwt.verify<{ sub?: string; email?: string }>(token);
+    } catch {
+      return reply.status(401).send({ error: 'Invalid or expired token' });
+    }
+    if (!decoded?.sub) {
       return reply.status(401).send({ error: 'Invalid token' });
     }
 
@@ -217,5 +225,53 @@ export async function authRoutes(fastify: FastifyInstance) {
         avatarUrl: updated.avatarUrl,
       },
     });
+  });
+
+  // 5. Forgot Password (sends 6-digit code via Resend)
+  fastify.post('/api/v1/auth/forgot-password', async (request: FastifyRequest, reply: FastifyReply) => {
+    const { email } = (request.body as { email?: string }) || {};
+    if (!email) {
+      return reply.status(400).send({ error: 'Email is required' });
+    }
+
+    const normalized = email.toLowerCase().trim();
+    const user = await prisma.studentUser.findUnique({ where: { email: normalized } });
+    if (user) {
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      resetCodes.set(normalized, { code, expiresAt: Date.now() + 15 * 60 * 1000 });
+      await emailService.sendPasswordResetCode(normalized, code);
+    }
+
+    return reply.send({
+      message: 'If an account exists for that email, a 6-digit reset code has been sent.',
+    });
+  });
+
+  // 6. Reset Password with 6-digit code
+  fastify.post('/api/v1/auth/reset-password', async (request: FastifyRequest, reply: FastifyReply) => {
+    const { email, code, newPassword } = (request.body as {
+      email?: string;
+      code?: string;
+      newPassword?: string;
+    }) || {};
+
+    if (!email || !code || !newPassword || newPassword.length < 6) {
+      return reply.status(400).send({ error: 'Valid email, 6-digit code, and password (min 6 chars) are required' });
+    }
+
+    const normalized = email.toLowerCase().trim();
+    const entry = resetCodes.get(normalized);
+    if (!entry || entry.code !== code.trim() || Date.now() > entry.expiresAt) {
+      return reply.status(400).send({ error: 'Invalid or expired reset code' });
+    }
+
+    const passwordHash = hashPassword(newPassword);
+    await prisma.studentUser.update({
+      where: { email: normalized },
+      data: { passwordHash },
+    });
+    resetCodes.delete(normalized);
+
+    return reply.send({ message: 'Password reset successfully. You can now log in.' });
   });
 }

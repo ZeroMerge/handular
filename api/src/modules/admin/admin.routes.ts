@@ -6,6 +6,9 @@ import { sharedStore } from '../common/store';
 import { prisma } from '../common/prisma';
 import { mediaService } from '../media/media.service';
 import { authenticateStaff } from '../../plugins/auth';
+import { rateLimitAuthPw } from '../../plugins/rate-limit';
+import { hashPassword, verifyPassword } from '../auth/otp.service';
+import { emailService } from '../email/email.service';
 
 const CreateSellerSchema = z.object({
   businessName: z.string().min(2),
@@ -98,44 +101,232 @@ function recordAudit(
 }
 
 export async function adminRoutes(fastify: FastifyInstance) {
-  // Protect all admin routes except /api/v1/admin/login
+  // Protect all admin routes except login & first-time setup
   fastify.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0];
-    if (path === '/api/v1/admin/login') return;
+    if (
+      path === '/api/v1/admin/login' ||
+      path === '/api/v1/admin/setup-status' ||
+      path === '/api/v1/admin/setup'
+    ) {
+      return;
+    }
     await authenticateStaff(request, reply);
   });
 
-  // 0. Admin Login (JWT-backed)
-  fastify.post('/api/v1/admin/login', async (request, reply) => {
-    const { email, password } = (request.body as any) || {};
-    if (!email || !password) {
-      return reply.status(400).send({ error: 'Email and password are required' });
+  // 0A. Check if initial admin account setup is needed
+  fastify.get('/api/v1/admin/setup-status', async (_request, reply) => {
+    try {
+      const count = await prisma.staffProfile.count();
+      return reply.send({ needsSetup: count === 0 });
+    } catch {
+      return reply.send({ needsSetup: false });
     }
+  });
 
-    const normalizedEmail = email.toLowerCase().trim();
-    const expectedEmail = (process.env.ADMIN_EMAIL || 'admin@handular.com').toLowerCase().trim();
-    const expectedPassword = process.env.ADMIN_PASSWORD || (process.env.NODE_ENV !== 'production' ? 'admin123' : '');
+  // 0B. First-Time Admin Setup (only allowed when 0 StaffProfile rows exist)
+  fastify.post(
+    '/api/v1/admin/setup',
+    { preHandler: [rateLimitAuthPw] },
+    async (request, reply) => {
+      const { email, fullName, password } = (request.body as {
+        email?: string;
+        fullName?: string;
+        password?: string;
+      }) || {};
 
-    const isValid =
-      expectedPassword &&
-      normalizedEmail === expectedEmail &&
-      password === expectedPassword;
+      if (!email || !fullName || !password || password.length < 8) {
+        return reply.status(400).send({
+          error: 'Valid email, full name, and password (min 8 characters) are required',
+        });
+      }
 
-    if (isValid) {
-      const token = fastify.jwt.sign(
-        { sub: 'admin-staff', email: normalizedEmail, role: 'ADMIN' },
-        { expiresIn: '7d' }
-      );
-      return reply.send({
-        token,
-        user: {
+      const existingCount = await prisma.staffProfile.count();
+      if (existingCount > 0) {
+        return reply.status(403).send({
+          error: 'Initial setup already completed. Please sign in.',
+        });
+      }
+
+      const normalizedEmail = email.toLowerCase().trim();
+      const staff = await prisma.staffProfile.create({
+        data: {
           email: normalizedEmail,
-          name: normalizedEmail.split('@')[0],
+          fullName: fullName.trim(),
+          passwordHash: hashPassword(password),
           role: 'ADMIN',
         },
       });
+
+      const token = fastify.jwt.sign(
+        { sub: staff.id, email: staff.email, role: staff.role },
+        { expiresIn: '7d' }
+      );
+
+      recordAudit(
+        'ADMIN_SETUP',
+        staff.email,
+        'SYSTEM',
+        `Initial Admin account created for ${staff.email}`,
+        staff.id
+      );
+
+      return reply.status(201).send({
+        token,
+        user: {
+          id: staff.id,
+          email: staff.email,
+          name: staff.fullName,
+          role: staff.role,
+        },
+      });
     }
-    return reply.status(401).send({ error: 'Invalid admin credentials' });
+  );
+
+  // 0C. Staff & Admin Login (PostgreSQL StaffProfile + rate-limited)
+  fastify.post(
+    '/api/v1/admin/login',
+    { preHandler: [rateLimitAuthPw] },
+    async (request, reply) => {
+      const { email, password } = (request.body as {
+        email?: string;
+        password?: string;
+      }) || {};
+      if (!email || !password) {
+        return reply.status(400).send({ error: 'Email and password are required' });
+      }
+
+      const normalizedEmail = email.toLowerCase().trim();
+      const staff = await prisma.staffProfile.findUnique({
+        where: { email: normalizedEmail },
+      });
+
+      if (!staff || !staff.passwordHash || !verifyPassword(password, staff.passwordHash)) {
+        return reply.status(401).send({ error: 'Invalid email or password' });
+      }
+
+      const token = fastify.jwt.sign(
+        { sub: staff.id, email: staff.email, role: staff.role },
+        { expiresIn: '7d' }
+      );
+
+      return reply.send({
+        token,
+        user: {
+          id: staff.id,
+          email: staff.email,
+          name: staff.fullName,
+          role: staff.role,
+        },
+      });
+    }
+  );
+
+  // 0D. Team Management: List Staff Members
+  fastify.get('/api/v1/admin/staff', async (_request, reply) => {
+    try {
+      const members = await prisma.staffProfile.findMany({
+        select: {
+          id: true,
+          email: true,
+          fullName: true,
+          role: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: 'asc' },
+      });
+      return reply.send({ data: members });
+    } catch {
+      return reply.send({ data: [] });
+    }
+  });
+
+  // 0E. Team Management: Invite / Create Staff Member (ADMIN only)
+  fastify.post('/api/v1/admin/staff', async (request, reply) => {
+    if ((request as any).user?.role !== 'ADMIN') {
+      return reply.status(403).send({ error: 'Only Admins can invite team members' });
+    }
+
+    const { email, fullName, password, role = 'STAFF' } = (request.body as {
+      email?: string;
+      fullName?: string;
+      password?: string;
+      role?: 'ADMIN' | 'STAFF';
+    }) || {};
+
+    if (!email || !fullName || !password || password.length < 8) {
+      return reply.status(400).send({
+        error: 'Email, full name, and temporary password (min 8 chars) are required',
+      });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const existing = await prisma.staffProfile.findUnique({
+      where: { email: normalizedEmail },
+    });
+    if (existing) {
+      return reply.status(409).send({ error: 'A team member with this email already exists' });
+    }
+
+    const staffRole = role === 'ADMIN' ? 'ADMIN' : 'STAFF';
+    const created = await prisma.staffProfile.create({
+      data: {
+        email: normalizedEmail,
+        fullName: fullName.trim(),
+        passwordHash: hashPassword(password),
+        role: staffRole,
+      },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        role: true,
+        createdAt: true,
+      },
+    });
+
+    emailService
+      .sendStaffInviteEmail({
+        to: created.email,
+        fullName: created.fullName,
+        role: created.role,
+        tempPassword: password,
+      })
+      .catch(() => {});
+
+    recordAudit(
+      'STAFF_INVITED',
+      (request as any).user?.email || 'admin',
+      'SYSTEM',
+      `Invited ${created.fullName} (${created.email}) as ${created.role}`,
+      created.id
+    );
+
+    return reply.status(201).send({ data: created });
+  });
+
+  // 0F. Team Management: Remove Staff Member (ADMIN only)
+  fastify.delete('/api/v1/admin/staff/:id', async (request, reply) => {
+    if ((request as any).user?.role !== 'ADMIN') {
+      return reply.status(403).send({ error: 'Only Admins can remove team members' });
+    }
+
+    const { id } = request.params as { id: string };
+    if (id === (request as any).user?.id) {
+      return reply.status(400).send({ error: 'You cannot remove your own account while signed in' });
+    }
+
+    await prisma.staffProfile.delete({ where: { id } });
+
+    recordAudit(
+      'STAFF_REMOVED',
+      (request as any).user?.email || 'admin',
+      'SYSTEM',
+      `Removed team member ${id}`,
+      id
+    );
+
+    return reply.send({ message: 'Team member removed' });
   });
 
   // Fallback in-memory stores backed by sharedStore

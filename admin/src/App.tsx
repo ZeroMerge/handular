@@ -53,7 +53,12 @@ const getFriendlyStatus = (status: string) => {
   }
 };
 
-type NavTab = 'dashboard' | 'reviews' | 'requests' | 'sellers' | 'deals' | 'audit';
+type NavTab = 'dashboard' | 'reviews' | 'requests' | 'sellers' | 'deals' | 'team' | 'audit';
+
+const STAFF_ROLE_OPTIONS: DropdownOption[] = [
+  { value: 'STAFF', label: 'Staff (Desk & Reviews)' },
+  { value: 'ADMIN', label: 'Admin (Full Access)' },
+];
 
 const CATEGORY_OPTIONS: DropdownOption[] = [
   { value: 'ALL', label: 'All Categories' },
@@ -96,7 +101,13 @@ export function App() {
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [sellers, setSellers] = useState<SellerRecord[]>([]);
   const [deals, setDeals] = useState<DealRecord[]>([]);
+  const [staffMembers, setStaffMembers] = useState<Array<{ id: string; email: string; fullName: string; role: string; createdAt: string }>>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+  const [showInviteStaffModal, setShowInviteStaffModal] = useState(false);
+  const [inviteStaffName, setInviteStaffName] = useState('');
+  const [inviteStaffEmail, setInviteStaffEmail] = useState('');
+  const [inviteStaffPassword, setInviteStaffPassword] = useState('');
+  const [inviteStaffRole, setInviteStaffRole] = useState<'STAFF' | 'ADMIN'>('STAFF');
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
@@ -269,13 +280,14 @@ export function App() {
   const fetchDashboardData = async () => {
     setIsRefreshing(true);
     try {
-      const [metricsRes, requestsRes, reviewsRes, sellersRes, dealsRes, auditRes] = await Promise.all([
+      const [metricsRes, requestsRes, reviewsRes, sellersRes, dealsRes, auditRes, staffRes] = await Promise.all([
         adminFetch(`${API_BASE_URL}/api/v1/admin/metrics`),
         adminFetch(`${API_BASE_URL}/api/v1/admin/requests`),
         adminFetch(`${API_BASE_URL}/api/v1/admin/reviews`),
         adminFetch(`${API_BASE_URL}/api/v1/admin/sellers`),
         adminFetch(`${API_BASE_URL}/api/v1/admin/deals`),
         adminFetch(`${API_BASE_URL}/api/v1/admin/audit-logs`),
+        adminFetch(`${API_BASE_URL}/api/v1/admin/staff`),
       ]);
 
       if (metricsRes.ok) {
@@ -300,6 +312,10 @@ export function App() {
       if (auditRes.ok) {
         const d = await auditRes.json();
         setAuditLogs(d.data || []);
+      }
+      if (staffRes.ok) {
+        const d = await staffRes.json();
+        setStaffMembers(d.data || []);
       }
     } catch (err) {
       console.error('Error fetching admin data:', err);
@@ -578,6 +594,51 @@ export function App() {
     }
   };
 
+  const handleInviteStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await adminFetch(`${API_BASE_URL}/api/v1/admin/staff`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: inviteStaffName.trim(),
+          email: inviteStaffEmail.trim(),
+          password: inviteStaffPassword,
+          role: inviteStaffRole,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.data) {
+        setStaffMembers((prev) => [...prev, data.data]);
+        setShowInviteStaffModal(false);
+        setInviteStaffName('');
+        setInviteStaffEmail('');
+        setInviteStaffPassword('');
+        setInviteStaffRole('STAFF');
+        setActionMessage(`Invited ${data.data.fullName} (${data.data.role}).`);
+      } else if (data?.error) {
+        setActionMessage(data.error);
+      }
+    } catch (err) {
+      console.error('Failed to invite staff:', err);
+    }
+  };
+
+  const handleRemoveStaff = async (staffId: string) => {
+    if (!window.confirm('Remove this team member from the platform?')) return;
+    try {
+      const res = await adminFetch(`${API_BASE_URL}/api/v1/admin/staff/${staffId}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setStaffMembers((prev) => prev.filter((m) => m.id !== staffId));
+        setActionMessage('Team member removed.');
+      }
+    } catch (err) {
+      console.error('Failed to remove staff:', err);
+    }
+  };
+
   const handleOpenEditSeller = (seller: SellerRecord) => {
     setEditingSeller(seller);
     setEditSellerName(seller.businessName);
@@ -847,6 +908,38 @@ export function App() {
                   <BanknotesIcon className="w-4 h-4" />
                   <span>Deals</span>
                 </div>
+              </button>
+            )}
+
+            {/* Team */}
+            {isSidebarCollapsed ? (
+              <button
+                onClick={() => setCurrentTab('team')}
+                title="Team"
+                className={`w-10 h-10 mx-auto rounded-[6px] flex items-center justify-center transition-all cursor-pointer ${
+                  currentTab === 'team'
+                    ? 'bg-black/10 text-[#0f2d2e]'
+                    : 'text-[#10393b]/70 hover:bg-[#eceae2] hover:text-[#10393b]'
+                }`}
+              >
+                <ShieldCheckIcon className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                onClick={() => setCurrentTab('team')}
+                className={`w-full h-9 px-3 rounded-[6px] text-xs flex items-center justify-between transition-all cursor-pointer ${
+                  currentTab === 'team'
+                    ? 'bg-black/10 text-[#0f2d2e] font-medium'
+                    : 'text-[#10393b]/70 hover:bg-[#eceae2] hover:text-[#10393b] font-normal'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <ShieldCheckIcon className="w-4 h-4" />
+                  <span>Team</span>
+                </div>
+                <span className="text-[11px] font-mono text-[#888888]">
+                  {staffMembers.length}
+                </span>
               </button>
             )}
 
@@ -1513,7 +1606,64 @@ export function App() {
             </div>
           )}
 
-          {/* TAB 6: IMMUTABLE AUDIT LOG */}
+          {/* TAB 6: TEAM MANAGEMENT */}
+          {currentTab === 'team' && (
+            <div key="team" className="space-y-5 animate-chat-morph">
+              <div className="bg-white rounded-[10px] p-6 flex items-center justify-between gap-4">
+                <h2 className="text-xl sm:text-2xl font-normal text-[#10393b]">
+                  Team
+                </h2>
+                {adminUser?.role === 'ADMIN' && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setShowInviteStaffModal(true)}
+                    className="h-10 px-4 text-xs"
+                  >
+                    <PlusIcon className="w-4 h-4 mr-1.5" />
+                    <span>Invite Member</span>
+                  </Button>
+                )}
+              </div>
+
+              <div className="bg-white rounded-[10px] p-6 space-y-2.5">
+                {staffMembers.length === 0 ? (
+                  <p className="text-xs text-[#777777]">No team members found.</p>
+                ) : (
+                  staffMembers.map((member) => (
+                    <div
+                      key={member.id}
+                      className="p-4 rounded-[6px] bg-[#eceae2] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium text-[#10393b]">
+                            {member.fullName}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-[3px] text-[10px] font-mono bg-white text-[#10393b]">
+                            {member.role}
+                          </span>
+                        </div>
+                        <span className="text-xs text-[#666666]">{member.email}</span>
+                      </div>
+
+                      {adminUser?.role === 'ADMIN' && member.email !== adminUser?.email && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveStaff(member.id)}
+                          className="h-8 px-3 rounded-[5px] bg-white hover:bg-red-50 text-xs text-red-600 transition-colors cursor-pointer self-start sm:self-center"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 7: IMMUTABLE AUDIT LOG */}
           {currentTab === 'audit' && (
             <div key="audit" className="bg-white rounded-[10px] p-6 space-y-5 animate-chat-morph">
               <div className="flex items-center justify-between">
@@ -2411,6 +2561,93 @@ export function App() {
                 size="sm"
               >
                 Register Verified Vendor
+              </Button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* INVITE TEAM MEMBER MODAL */}
+      {showInviteStaffModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleInviteStaff}
+            className="bg-white rounded-[10px] w-full max-w-md p-6 sm:p-7 space-y-4 animate-chat-morph"
+          >
+            <div className="flex items-center justify-between border-b border-[#eceae2] pb-2">
+              <h3 className="text-base font-normal text-[#10393b]">
+                Invite Team Member
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowInviteStaffModal(false)}
+                className="w-7 h-7 rounded-[4px] hover:bg-[#eceae2] flex items-center justify-center text-[#777777] hover:text-[#10393b] cursor-pointer"
+              >
+                <XMarkIcon className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div>
+              <span className="block text-xs font-normal text-[#555555] mb-1.5">Full Name</span>
+              <input
+                required
+                type="text"
+                placeholder="e.g. Tunde Bakare"
+                value={inviteStaffName}
+                onChange={(e) => setInviteStaffName(e.target.value)}
+                className="w-full h-10 px-3 rounded-[6px] bg-[#eceae2] focus:bg-white text-sm text-[#10393b] outline-none focus:ring-2 focus:ring-[#30c5ce]/30 border-0"
+              />
+            </div>
+
+            <div>
+              <span className="block text-xs font-normal text-[#555555] mb-1.5">Email</span>
+              <input
+                required
+                type="email"
+                placeholder="staff@handular.com"
+                value={inviteStaffEmail}
+                onChange={(e) => setInviteStaffEmail(e.target.value)}
+                className="w-full h-10 px-3 rounded-[6px] bg-[#eceae2] focus:bg-white text-sm text-[#10393b] outline-none focus:ring-2 focus:ring-[#30c5ce]/30 border-0"
+              />
+            </div>
+
+            <div>
+              <span className="block text-xs font-normal text-[#555555] mb-1.5">Temporary Password</span>
+              <input
+                required
+                minLength={8}
+                type="password"
+                placeholder="Min 8 characters"
+                value={inviteStaffPassword}
+                onChange={(e) => setInviteStaffPassword(e.target.value)}
+                className="w-full h-10 px-3 rounded-[6px] bg-[#eceae2] focus:bg-white text-sm text-[#10393b] outline-none focus:ring-2 focus:ring-[#30c5ce]/30 border-0"
+              />
+            </div>
+
+            <div>
+              <span className="block text-xs font-normal text-[#555555] mb-1.5">Role</span>
+              <CustomDropdown
+                options={STAFF_ROLE_OPTIONS}
+                value={inviteStaffRole}
+                onChange={(val) => setInviteStaffRole(val as 'STAFF' | 'ADMIN')}
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#eceae2]">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowInviteStaffModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+              >
+                Send Invite
               </Button>
             </div>
           </form>

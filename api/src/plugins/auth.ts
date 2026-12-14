@@ -29,18 +29,6 @@ export async function authenticateStaff(
   reply: FastifyReply
 ) {
   const authHeader = request.headers.authorization;
-  const isDev = process.env.NODE_ENV !== 'production';
-
-  // Local development convenience bypass when no Authorization header is sent
-  if (isDev && !authHeader) {
-    request.user = {
-      id: 'dev-staff-id',
-      email: 'admin@handular.com',
-      role: 'ADMIN',
-    };
-    return;
-  }
-
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return reply.status(401).send({ error: 'Missing or invalid Authorization header' });
   }

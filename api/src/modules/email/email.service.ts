@@ -129,6 +129,34 @@ export class EmailService {
       }),
     });
   }
+
+  async sendStaffInviteEmail(params: {
+    to: string;
+    fullName: string;
+    role: string;
+    tempPassword: string;
+  }) {
+    const adminUrl = (process.env.ADMIN_URL || 'https://platform.handular.com').replace(
+      /\/$/,
+      ''
+    );
+    return this.sendEmail({
+      to: params.to,
+      subject: 'You have been invited to Handular Platform',
+      html: renderHandularEmailTemplate({
+        title: `Welcome to the team, ${params.fullName}`,
+        subtitle: `You have been added as ${params.role} on the Handular Operations Platform.`,
+        details: [
+          { label: 'Login Email', value: params.to },
+          { label: 'Temporary Password', value: params.tempPassword },
+          { label: 'Role', value: params.role },
+        ],
+        actionLabel: 'Open Admin Platform',
+        actionUrl: adminUrl,
+        footnote: 'Sign in and keep your password secure.',
+      }),
+    });
+  }
 }
 
 export const emailService = new EmailService();

@@ -1,4 +1,4 @@
-# Handular: Product, Engineering & Architecture Audit
+﻿# Handular: Product, Engineering & Architecture Audit
 
 This is the working plan for what we fix and build next. `DEPLOYMENT_PLAN.md` stays as the deployment doc and is not touched here.
 
@@ -13,7 +13,7 @@ Severity: **P0** fix before any real user touches this. **P1** fix in the first 
 
 ## 0. The headline
 
-The core loop is **student request → broadcast → vendor replies → AI structures offer → admin reviews → student sees offer → deal**.
+The core loop is **student request â†’ broadcast â†’ vendor replies â†’ AI structures offer â†’ admin reviews â†’ student sees offer â†’ deal**.
 
 I do not believe this loop works against a real database today. Finding E1 below shows that real vendor replies get attached to a demo request instead of the student's actual request. Until E1 and E2 are fixed and covered by one end-to-end test, **the product should not be launched publicly**, however good the UI is.
 
@@ -138,5 +138,3 @@ The decision that most shapes the business is **how money moves (P1/P2)**. Make 
 1. Cash at the desk, or card/transfer through Paystack?
 2. Is Telegram acceptable as the primary vendor channel while WhatsApp waits for the official API?
 3. Do you want me to start Phase 1 on `dev` now?
-</parameter>
-<parameter name="Overwrite">true

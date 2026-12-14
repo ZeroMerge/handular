@@ -535,7 +535,7 @@ export function App() {
     setSelectedDeal(null);
     setDisputeInput('');
     setShowDisputeBox(false);
-    setActionMessage(`Deal moved to ${stage === 'INSPECTION' ? 'Campus Desk Inspection' : stage === 'SUCCESSFUL' ? 'Completed & Paid' : stage} in real time.`);
+    setActionMessage(`Deal moved to ${stage === 'INSPECTION' ? 'Campus Desk Inspection' : stage === 'SUCCESSFUL' ? 'Completed' : stage} in real time.`);
 
     try {
       await adminFetch(`${API_BASE_URL}/api/v1/admin/deals/${dealId}/stage`, {
@@ -1335,7 +1335,7 @@ export function App() {
                     Vendors
                   </h2>
                   <p className="text-xs text-[#777777] font-normal mt-0.5">
-                    Verified campus merchants, physical stall addresses, and escrow payout accounts
+                    Verified campus vendors and physical stall locations
                   </p>
                 </div>
                 {/* Taller vertical padding matching client app */}
@@ -1397,17 +1397,19 @@ export function App() {
                         )}
                       </div>
 
-                      {/* Payout Bank Details */}
+                      {/* Vendor Bank Details */}
                       <div className="p-2.5 rounded-[6px] bg-[#eceae2]/60 text-xs text-[#555555] space-y-0.5">
                         <span className="block text-[10px] text-[#888888] uppercase tracking-wider">
-                          Escrow Payout
+                          Vendor Bank
                         </span>
                         <div className="font-mono text-[#10393b] text-[11px]">
-                          {s.bankName || 'Kuda Bank'} • {s.accountNumber || '2019481920'}
+                          {s.bankName || 'Not provided'} {s.accountNumber ? `• ${s.accountNumber}` : ''}
                         </div>
-                        <div className="text-[10px] text-[#666666] truncate">
-                          {s.accountName || s.businessName}
-                        </div>
+                        {s.accountName && (
+                          <div className="text-[10px] text-[#666666] truncate">
+                            {s.accountName}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -1437,7 +1439,7 @@ export function App() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl sm:text-2xl font-normal text-[#10393b]">
-                    Deals & Escrow Settlements
+                    Deals
                   </h2>
                   <p className="text-xs text-[#777777] font-normal mt-0.5">
                     Track device verification stages, campus drop-off handovers, and student dispute resolutions
@@ -1465,7 +1467,7 @@ export function App() {
                 </div>
                 <div className="p-4 rounded-[8px] bg-[#eceae2]">
                   <span className="block text-[11px] font-normal text-[#777777] uppercase tracking-wider">
-                    Completed & Paid
+                    Completed
                   </span>
                   <span className="text-2xl font-normal text-emerald-700 font-mono mt-1 block">
                     {deals.filter((d) => d.status === 'SUCCESSFUL' || d.status === 'COMPLETED').length}
@@ -1487,7 +1489,7 @@ export function App() {
                   { key: 'ALL', label: `All Deals (${deals.length})` },
                   { key: 'IN_PROGRESS', label: `Sourced / Reserved (${deals.filter((d) => d.status === 'IN_PROGRESS').length})` },
                   { key: 'INSPECTION', label: `In Inspection (${deals.filter((d) => d.status === 'INSPECTION').length})` },
-                  { key: 'SUCCESSFUL', label: `Completed & Paid (${deals.filter((d) => d.status === 'SUCCESSFUL' || d.status === 'COMPLETED').length})` },
+                  { key: 'SUCCESSFUL', label: `Completed (${deals.filter((d) => d.status === 'SUCCESSFUL' || d.status === 'COMPLETED').length})` },
                   { key: 'DISPUTED', label: `Disputed (${deals.filter((d) => d.status === 'DISPUTED').length})` },
                 ].map((tab) => (
                   <button
@@ -1553,7 +1555,7 @@ export function App() {
                             }`} />
                             <span>
                               {deal.status === 'SUCCESSFUL' || deal.status === 'COMPLETED'
-                                ? 'Completed & Paid'
+                                ? 'Completed'
                                 : deal.status === 'DISPUTED'
                                 ? 'Disputed'
                                 : deal.status === 'INSPECTION'
@@ -2197,7 +2199,7 @@ export function App() {
                     : 'bg-amber-100 text-amber-800'
                 }`}>
                   {selectedDeal.status === 'SUCCESSFUL' || selectedDeal.status === 'COMPLETED'
-                    ? 'Completed & Paid'
+                    ? 'Completed'
                     : selectedDeal.status === 'DISPUTED'
                     ? 'Disputed'
                     : selectedDeal.status === 'INSPECTION'
@@ -2237,7 +2239,7 @@ export function App() {
 
               <div className="p-4 rounded-[6px] bg-[#eceae2] space-y-1.5">
                 <span className="block text-[10px] text-[#777777] uppercase tracking-wider font-medium">
-                  Vendor & Escrow Payout
+                  Vendor Details
                 </span>
                 <div className="text-sm font-medium text-[#10393b]">
                   {selectedDeal.offer?.seller?.businessName}
@@ -2345,7 +2347,7 @@ export function App() {
                       className="bg-emerald-600 hover:bg-emerald-700 text-white"
                     >
                       <CheckCircleIcon className="w-4 h-4 mr-1.5" />
-                      Passed: Release Escrow Payout
+                      Passed: Mark Deal Completed
                     </Button>
                     {!showDisputeBox && (
                       <button
@@ -2395,7 +2397,7 @@ export function App() {
         </div>
       )}
 
-      {/* ADD VENDOR MODAL - WITH CUSTOM DROPDOWN, LOCATION & ESCROW BANK */}
+      {/* ADD VENDOR MODAL */}
       {showAddSellerModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
           <form
@@ -2510,7 +2512,7 @@ export function App() {
 
             <div className="p-3.5 rounded-[8px] bg-[#eceae2] space-y-3">
               <span className="block text-[11px] font-medium text-[#777777] uppercase tracking-wider">
-                Escrow Payout Bank Details
+                Vendor Bank Details (Optional)
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
@@ -2765,7 +2767,7 @@ export function App() {
 
             <div className="p-3.5 rounded-[8px] bg-[#eceae2] space-y-3">
               <span className="block text-[11px] font-medium text-[#777777] uppercase tracking-wider">
-                Escrow Payout Bank Details
+                Vendor Bank Details (Optional)
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>

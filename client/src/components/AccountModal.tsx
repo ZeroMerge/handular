@@ -228,7 +228,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
         {/* Footer with Sign Out */}
         <div className="px-6 py-4 bg-[#f5f4ef] flex items-center justify-between">
           <span className="text-xs text-[#888888] font-normal">
-            Campus Escrow Protection
+            Verified Campus Handover
           </span>
           <Button
             variant="ghost"

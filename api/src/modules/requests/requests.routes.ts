@@ -245,7 +245,7 @@ export async function requestRoutes(fastify: FastifyInstance) {
           `The student #${reqRecord.publicToken} has officially accepted your offer for:\n` +
           `📦 *Device:* ${offer.brand} ${offer.model}\n` +
           `💰 *Agreed Price:* ₦${Number(offer.price).toLocaleString()}\n\n` +
-          `🔒 Escrow hold initiated. Campus ops is coordinating the physical inspection and pickup handover!`;
+          `🤝 Deal matched! Campus ops is connecting you with the student for inspection and handover.`;
 
         // 1. Dispatch to Telegram
         const botToken = process.env.TELEGRAM_BOT_TOKEN;

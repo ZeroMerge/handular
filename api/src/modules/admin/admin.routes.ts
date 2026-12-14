@@ -74,7 +74,7 @@ function unpackSeller(seller: any) {
     ninOrId: extra.ninOrId || 'NIN-29401849102',
     bankName: extra.bankName || 'Kuda Microfinance Bank',
     accountNumber: extra.accountNumber || '2019481920',
-    accountName: extra.accountName || (seller.businessName ? `${seller.businessName} Ent.` : 'Verified Payout'),
+    accountName: extra.accountName || (seller.businessName ? `${seller.businessName} Ent.` : ''),
   };
 }
 
@@ -1220,7 +1220,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
     });
   });
 
-  // 12. Complete Deal / Release Escrow Payout
+  // 12. Complete Deal & Notify Vendor
   const completeDealHandler = async (request: any, reply: any) => {
     const { id } = request.params as { id: string };
 
@@ -1275,14 +1275,12 @@ export async function adminRoutes(fastify: FastifyInstance) {
 
     const agreedPrice = Number(deal.finalAgreedPrice);
     const commission = Number(deal.commissionAmount);
-    const netPayout = agreedPrice - commission;
 
-    const completionText = `💰 *DEAL SETTLED & ESCROW RELEASED!*\n\n` +
-      `Campus pickup for request #${deal.offer.request.publicToken} has been successfully verified!\n\n` +
+    const completionText = `✅ *DEAL COMPLETED!*\n\n` +
+      `Campus handover for request #${deal.offer.request.publicToken} has been verified!\n\n` +
       `📦 *Device:* ${deal.offer.brand} ${deal.offer.model}\n` +
-      `💵 *Gross Sale:* ₦${agreedPrice.toLocaleString()}\n` +
-      `🤝 *Handular Fee (5%):* ₦${commission.toLocaleString()}\n` +
-      `🏦 *Net Payout to Vendor:* ₦${netPayout.toLocaleString()}\n\n` +
+      `💵 *Agreed Price:* ₦${agreedPrice.toLocaleString()}\n` +
+      `🤝 *Handular Vendor Fee:* ₦${commission.toLocaleString()}\n\n` +
       `⭐ *Total Completed Deals:* ${updatedSeller.completedDeals}\n` +
       `Thank you for being a verified Handular campus partner!`;
 
@@ -1320,13 +1318,12 @@ export async function adminRoutes(fastify: FastifyInstance) {
     }
 
     return reply.send({
-      message: 'Deal completed and escrow settlement recorded successfully!',
+      message: 'Deal completed and recorded successfully!',
       deal: {
         id: updatedDeal.id,
         publicToken: deal.offer.request.publicToken,
         agreedPrice,
         commission,
-        netPayout,
         status: 'SUCCESSFUL',
         closedAt: updatedDeal.closedAt,
       },

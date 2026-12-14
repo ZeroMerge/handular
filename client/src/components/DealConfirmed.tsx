@@ -58,7 +58,7 @@ export const DealConfirmed: React.FC<DealConfirmedProps> = ({ token, onGoHome })
               'Inspect physical chassis, screen pixels, and hinge firmness.',
               'Verify CPU, RAM, and Battery Health directly in System Settings.',
               'Test power adapter, all ports, camera, keyboard, and speaker sound.',
-              'Funds are held securely by Handular until you confirm 100% satisfaction.',
+              'Pay the vendor directly only after you inspect and confirm 100% satisfaction.',
             ].map((step, idx) => (
               <div key={idx} className="flex items-start gap-2.5 text-xs text-[#333333]">
                 <CheckCircleIcon className="w-4 h-4 text-[#30c5ce] flex-shrink-0 mt-0.5" />

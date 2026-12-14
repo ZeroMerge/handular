@@ -63,7 +63,7 @@ export const DealsPage: React.FC<DealsPageProps> = ({
     </div>
 
     {/* Deals Filter Tabs */}
-    <div className="flex flex-wrap items-center gap-2 border-b border-[#eceae2] pb-3">
+    <div className="flex flex-wrap items-center gap-2 pb-2">
       {[
         { key: 'ALL', label: `All Deals (${deals.length})` },
         {

@@ -35,7 +35,7 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-white rounded-[10px] w-full max-w-4xl max-h-[90vh] overflow-y-auto no-scrollbar p-6 sm:p-7 space-y-5 animate-chat-morph">
-        <div className="flex items-center justify-between border-b border-[#eceae2] pb-3">
+        <div className="flex items-center justify-between pb-2">
           <div className="flex items-center gap-2">
             <span className="font-mono text-xs font-normal px-2 py-0.5 rounded-[3px] bg-[#eceae2] text-[#10393b]">
               #{review.requestToken}
@@ -58,7 +58,7 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
           {/* LEFT COLUMN: Student Request Requirements */}
           <div className="p-4 rounded-[8px] bg-[#eceae2] space-y-3 flex flex-col justify-between">
             <div className="space-y-3">
-              <div className="flex items-center justify-between border-b border-[#dcdad2] pb-2">
+              <div className="flex items-center justify-between pb-1">
                 <span className="text-[11px] font-normal uppercase tracking-wider text-[#777777]">
                   Student Request
                 </span>
@@ -83,7 +83,7 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
               </div>
 
               {review.targetSpecs && Object.keys(review.targetSpecs).length > 0 && (
-                <div className="space-y-1.5 pt-2 border-t border-[#dcdad2]">
+                <div className="space-y-1.5 pt-2">
                   <div className="text-[11px] text-[#777777] uppercase tracking-wider">
                     Target Specifications
                   </div>
@@ -111,7 +111,7 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
 
           {/* RIGHT COLUMN: Vendor Proposed Offer & Extracted Specs */}
           <div className="p-4 rounded-[8px] bg-[#f5f4ef] space-y-3">
-            <div className="flex items-center justify-between border-b border-[#dcdad2] pb-2">
+            <div className="flex items-center justify-between pb-1">
               <span className="text-[11px] font-normal uppercase tracking-wider text-[#777777]">
                 Vendor Candidate Offer
               </span>
@@ -199,7 +199,7 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
             )}
 
             {/* Editable Price & Grade with Live Delta */}
-            <div className="pt-2 border-t border-[#dcdad2] space-y-2">
+            <div className="pt-2 space-y-2">
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <span className="block text-xs text-[#555555] mb-1">Price (₦)</span>
@@ -240,7 +240,7 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
         </div>
 
         {showRejectBox ? (
-          <div className="pt-3 border-t border-[#eceae2] space-y-2.5">
+          <div className="pt-3 space-y-2.5">
             <span className="block text-xs text-[#555555]">
               Reason for declining (sent to seller via WhatsApp / Telegram):
             </span>
@@ -279,7 +279,7 @@ export const ReviewModal: React.FC<ReviewModalProps> = ({
             </div>
           </div>
         ) : (
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#eceae2]">
+          <div className="flex items-center justify-end gap-3 pt-3">
             <Button
               variant="ghost"
               size="sm"

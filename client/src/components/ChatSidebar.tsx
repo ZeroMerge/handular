@@ -46,9 +46,9 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
       {/* DESKTOP: Dropdown Box anchored below the hamburger within the page grid */}
       <div className="hidden md:block fixed inset-x-0 top-16 z-50 pointer-events-none px-4 sm:px-6">
         <div className="w-full max-w-4xl mx-auto">
-          <div className="pointer-events-auto w-80 -ml-2 h-[60vh] bg-[#fbfaf7] rounded-[10px] flex flex-col overflow-hidden ring-1 ring-black/10 select-none origin-top-left transition-all duration-200 ease-out animate-in fade-in zoom-in-90 slide-in-from-top-2">
+          <div className="pointer-events-auto w-80 -ml-2 h-[60vh] bg-[#fbfaf7] rounded-[10px] flex flex-col overflow-hidden select-none origin-top-left transition-all duration-200 ease-out animate-in fade-in zoom-in-90 slide-in-from-top-2">
             {/* Header: Recent Requests Title + Cancel/Close Button */}
-            <div className="p-3.5 pb-2.5 flex items-center justify-between border-b border-[#10393b]/5">
+            <div className="p-3.5 pb-2.5 flex items-center justify-between bg-[#f5f4ef]">
               <span className="text-[10px] font-normal tracking-wider text-[#888888] uppercase">
                 Recent Requests
               </span>
@@ -109,7 +109,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
             </div>
 
             {/* Bottom Action: Generous padding separating list from button */}
-            <div className="p-3.5 pt-3 border-t border-[#10393b]/5 bg-[#fbfaf7]">
+            <div className="p-3.5 pt-3 bg-[#f5f4ef]">
               <button
                 onClick={() => {
                   onNewChat();
@@ -167,7 +167,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
               return (
                 <div
                   key={c.id}
-                  className="border-b border-[#10393b]/5 last:border-b-0 py-0.5"
+                  className="py-0.5"
                 >
                   <div
                     onClick={() => {

@@ -71,7 +71,7 @@ export const AddVendorModal: React.FC<AddVendorModalProps> = ({
       onSubmit={onSubmit}
       className="bg-white rounded-[10px] w-full max-w-lg max-h-[90vh] overflow-y-auto no-scrollbar p-6 sm:p-7 space-y-4 animate-chat-morph"
     >
-      <div className="flex items-center justify-between border-b border-[#eceae2] pb-2">
+      <div className="flex items-center justify-between pb-2">
         <h3 className="text-base font-normal text-[#10393b]">Add Verified Campus Vendor</h3>
         <button
           type="button"
@@ -221,7 +221,7 @@ export const AddVendorModal: React.FC<AddVendorModalProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#eceae2]">
+      <div className="flex items-center justify-end gap-2 pt-3">
         <Button type="button" variant="ghost" size="sm" onClick={onClose}>
           Cancel
         </Button>
@@ -293,7 +293,7 @@ export const EditVendorModal: React.FC<EditVendorModalProps> = ({
       onSubmit={onSubmit}
       className="bg-white rounded-[10px] w-full max-w-lg max-h-[90vh] overflow-y-auto no-scrollbar p-6 sm:p-7 space-y-4 animate-chat-morph"
     >
-      <div className="flex items-center justify-between border-b border-[#eceae2] pb-2">
+      <div className="flex items-center justify-between pb-2">
         <h3 className="text-base font-normal text-[#10393b]">
           Edit Vendor: {seller.businessName}
         </h3>
@@ -436,7 +436,7 @@ export const EditVendorModal: React.FC<EditVendorModalProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#eceae2]">
+      <div className="flex items-center justify-between gap-2 pt-3">
         <button
           type="button"
           onClick={() => onDelete(seller.id)}

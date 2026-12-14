@@ -36,7 +36,7 @@ export const DealModal: React.FC<DealModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-white rounded-[10px] w-full max-w-2xl max-h-[90vh] overflow-y-auto no-scrollbar p-6 sm:p-7 space-y-5 animate-chat-morph">
-        <div className="flex items-center justify-between border-b border-[#eceae2] pb-3">
+        <div className="flex items-center justify-between pb-2">
           <div className="flex items-center gap-2">
             <span className="font-mono text-xs font-normal px-2.5 py-1 rounded-[3px] bg-[#eceae2] text-[#10393b]">
               #{deal.offer?.request?.publicToken || deal.id.slice(0, 8)}
@@ -199,7 +199,7 @@ export const DealModal: React.FC<DealModalProps> = ({
         )}
 
         {/* Stage Action Buttons */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#eceae2]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
           <div className="flex items-center gap-2">
             {deal.status === 'IN_PROGRESS' && (
               <Button

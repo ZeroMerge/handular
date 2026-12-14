@@ -106,7 +106,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Full Name"
-                className="w-full h-12 pl-10 pr-4 rounded-[12px] bg-white border border-[#e3e0d7] focus:border-[#10393b]/30 text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
+                className="w-full h-12 pl-10 pr-4 rounded-[12px] bg-[#eceae2] focus:bg-white text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
                 required
               />
             </div>
@@ -121,7 +121,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email Address"
-              className="w-full h-12 pl-10 pr-4 rounded-[12px] bg-white border border-[#e3e0d7] focus:border-[#10393b]/30 text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
+              className="w-full h-12 pl-10 pr-4 rounded-[12px] bg-[#eceae2] focus:bg-white text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
               required
             />
           </div>
@@ -135,7 +135,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={needsSetup ? 'Password (min 8 characters)' : 'Password'}
-              className="w-full h-12 pl-10 pr-10 rounded-[12px] bg-white border border-[#e3e0d7] focus:border-[#10393b]/30 text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
+              className="w-full h-12 pl-10 pr-10 rounded-[12px] bg-[#eceae2] focus:bg-white text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
               required
               minLength={needsSetup ? 8 : 1}
             />

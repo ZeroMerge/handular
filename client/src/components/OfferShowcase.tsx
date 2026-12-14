@@ -134,7 +134,7 @@ export const OfferShowcase: React.FC<OfferShowcaseProps> = ({
         </div>
 
         {/* Panel Header Bar: Cancel [X] + #REQ-XXXX on Left, Square Refresh on Right */}
-        <div className="h-14 px-4 sm:px-6 flex items-center justify-between bg-white shrink-0 border-b border-[#10393b]/5">
+        <div className="h-14 px-4 sm:px-6 flex items-center justify-between bg-[#f5f4ef] shrink-0">
           <div className="flex items-center gap-2.5">
             <button
               onClick={onClose}
@@ -203,7 +203,7 @@ export const OfferShowcase: React.FC<OfferShowcaseProps> = ({
 
                 {/* 4. Any other details added (Next line) */}
                 {request.targetSpecs?.notes && (
-                  <div className="text-[#666666] pt-1.5 border-t border-[#10393b]/5 leading-relaxed">
+                  <div className="text-[#666666] pt-1.5 mt-1.5 bg-white/70 px-2.5 py-2 rounded-[8px] leading-relaxed">
                     {request.targetSpecs.notes}
                   </div>
                 )}
@@ -476,7 +476,7 @@ export const OfferShowcase: React.FC<OfferShowcaseProps> = ({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200">
           <div className="bg-white rounded-[16px] w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
             {/* Header */}
-            <div className="h-14 px-5 border-b border-[#eceae2] flex items-center justify-between shrink-0">
+            <div className="h-14 px-5 bg-[#f5f4ef] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-normal text-[#10393b]">
                   Device Comparison

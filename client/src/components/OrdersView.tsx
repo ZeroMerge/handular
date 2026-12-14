@@ -179,7 +179,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                 </div>
 
                 {/* Bottom: Budget on left, Offers badge + Action button on right */}
-                <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-[#10393b]/5">
+                <div className="flex items-center justify-between gap-3 pt-2.5 mt-1 bg-[#f5f4ef] -mx-4 -mb-4 px-4 py-2.5 rounded-b-[14px]">
                   <div>
                     <span className="text-[10px] uppercase tracking-wider text-[#888888] block leading-none mb-1">
                       Budget

@@ -139,7 +139,7 @@ export const RequestModal: React.FC<RequestModalProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-between pt-2 border-t border-[#eceae2]">
+        <div className="flex items-center justify-between pt-3">
           <div className="flex items-center gap-2">
             <button
               type="button"

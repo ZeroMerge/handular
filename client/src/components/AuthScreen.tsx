@@ -255,7 +255,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Full Name"
-                  className="w-full h-12 pl-10 pr-4 rounded-[12px] bg-white border border-[#e3e0d7] focus:border-[#10393b]/30 text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
+                  className="w-full h-12 pl-10 pr-4 rounded-[12px] bg-[#eceae2] focus:bg-white text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
                   required
                 />
               </div>
@@ -269,7 +269,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="WhatsApp Phone Number"
-                  className="w-full h-12 pl-10 pr-4 rounded-[12px] bg-white border border-[#e3e0d7] focus:border-[#10393b]/30 text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
+                  className="w-full h-12 pl-10 pr-4 rounded-[12px] bg-[#eceae2] focus:bg-white text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
                   required
                 />
               </div>
@@ -280,7 +280,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   value={campus}
                   onChange={setCampus}
                   roundedClass="rounded-[12px]"
-                  triggerClassName="!h-12 !bg-white hover:!bg-white border border-[#e3e0d7] focus:border-[#10393b]/30 !text-[15px] focus:ring-4 focus:ring-[#30c5ce]/15"
+                  triggerClassName="!h-12 !bg-[#eceae2] hover:!bg-[#e4e1d7] !text-[15px] focus:ring-4 focus:ring-[#30c5ce]/15"
                   icon={<MapPinIcon className="w-4 h-4 text-[#8e8e93]" />}
                 />
               </div>
@@ -297,7 +297,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Email Address"
-                className="w-full h-12 pl-10 pr-4 rounded-[12px] bg-white border border-[#e3e0d7] focus:border-[#10393b]/30 text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
+                className="w-full h-12 pl-10 pr-4 rounded-[12px] bg-[#eceae2] focus:bg-white text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
                 required
               />
             </div>
@@ -314,7 +314,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password"
-                  className="w-full h-12 pl-10 pr-10 rounded-[12px] bg-white border border-[#e3e0d7] focus:border-[#10393b]/30 text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
+                  className="w-full h-12 pl-10 pr-10 rounded-[12px] bg-[#eceae2] focus:bg-white text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
                   required
                   minLength={6}
                 />
@@ -357,7 +357,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="6-Digit Code"
-                  className="w-full h-12 px-4 rounded-[12px] bg-white border border-[#e3e0d7] focus:border-[#10393b]/30 text-center text-lg tracking-[0.35em] font-mono text-[#10393b] placeholder:text-[#8e8e93] placeholder:tracking-normal placeholder:font-sans placeholder:text-[15px] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15"
+                  className="w-full h-12 px-4 rounded-[12px] bg-[#eceae2] focus:bg-white text-center text-lg tracking-[0.35em] font-mono text-[#10393b] placeholder:text-[#8e8e93] placeholder:tracking-normal placeholder:font-sans placeholder:text-[15px] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15"
                   required
                 />
               </div>
@@ -372,7 +372,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="New Password"
-                    className="w-full h-12 pl-10 pr-10 rounded-[12px] bg-white border border-[#e3e0d7] focus:border-[#10393b]/30 text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
+                    className="w-full h-12 pl-10 pr-10 rounded-[12px] bg-[#eceae2] focus:bg-white text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
                     required
                     minLength={6}
                   />

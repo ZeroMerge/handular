@@ -38,7 +38,7 @@ export const InviteStaffModal: React.FC<InviteStaffModalProps> = ({
       onSubmit={onSubmit}
       className="bg-white rounded-[10px] w-full max-w-md p-6 sm:p-7 space-y-4 animate-chat-morph"
     >
-      <div className="flex items-center justify-between border-b border-[#eceae2] pb-2">
+      <div className="flex items-center justify-between pb-2">
         <h3 className="text-base font-normal text-[#10393b]">Invite Team Member</h3>
         <button
           type="button"
@@ -95,7 +95,7 @@ export const InviteStaffModal: React.FC<InviteStaffModalProps> = ({
         />
       </div>
 
-      <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#eceae2]">
+      <div className="flex items-center justify-end gap-2 pt-3">
         <Button type="button" variant="ghost" size="sm" onClick={onClose}>
           Cancel
         </Button>

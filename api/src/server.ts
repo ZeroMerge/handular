@@ -163,6 +163,17 @@ async function main() {
   await server.register(chatRoutes);
   await server.register(mediaRoutes);
 
+  // Keep Supabase PostgreSQL active so free-tier DB never auto-pauses (every 6 hours)
+  const keepDbWarm = async () => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+    } catch (e: any) {
+      server.log.warn({ err: e?.message }, 'Supabase keep-alive query failed');
+    }
+  };
+  keepDbWarm();
+  setInterval(keepDbWarm, 6 * 60 * 60 * 1000);
+
   // Setup periodic background debouncer sweeper (runs every 15s)
   setInterval(async () => {
     try {

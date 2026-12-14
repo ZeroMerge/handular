@@ -50,14 +50,13 @@ async function main() {
     credentials: true,
   });
 
-  // Keep-alive health check endpoint
+  // Ultra-lightweight keep-alive endpoints
+  server.get('/ping', async (_req, reply) => {
+    return reply.type('text/plain').send('ok');
+  });
+
   server.get('/health', async () => {
-    return {
-      status: 'ok',
-      service: 'handular-api',
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime(),
-    };
+    return { ok: true };
   });
 
   // Evolution WhatsApp QR pairing page

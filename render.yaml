@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: handular-api
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: api
+    autoDeploy: false
+    healthCheckPath: /health
+    buildCommand: npm install --no-audit --no-fund && npx prisma generate && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_URL
+        value: https://app.handular.com
+      - key: ADMIN_URL
+        value: https://platform.handular.com
+      - key: TELEGRAM_BOT_USERNAME
+        value: handular_campus_bot
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: EVOLUTION_API_URL
+        sync: false
+      - key: EVOLUTION_API_KEY
+        sync: false

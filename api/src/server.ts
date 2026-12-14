@@ -21,20 +21,26 @@ const server = fastify({
 });
 
 async function main() {
-  // Configure CORS for Client and Admin Vercel / local dev apps
+  // Configure CORS for Client and Admin Vercel / custom domain / local dev apps
   const allowedOrigins = [
-    process.env.CLIENT_URL || 'http://localhost:5180',
-    process.env.ADMIN_URL || 'http://localhost:5181',
+    process.env.CLIENT_URL,
+    process.env.ADMIN_URL,
+    'https://app.handular.com',
+    'https://platform.handular.com',
+    'https://handular.com',
+    'https://www.handular.com',
     'http://localhost:5173',
     'http://localhost:5174',
     'http://localhost:5180',
     'http://localhost:5181',
-  ];
+  ].filter(Boolean) as string[];
 
   await server.register(cors, {
     origin: (origin, cb) => {
       if (!origin) return cb(null, true);
-      if (allowedOrigins.indexOf(origin) !== -1 || process.env.NODE_ENV !== 'production') {
+      const isAllowedExact = allowedOrigins.includes(origin);
+      const isVercelPreview = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
+      if (isAllowedExact || isVercelPreview || process.env.NODE_ENV !== 'production') {
         return cb(null, true);
       }
       return cb(new Error('Not allowed by CORS'), false);

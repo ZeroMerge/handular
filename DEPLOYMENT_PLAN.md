@@ -26,7 +26,7 @@ This document is the complete blueprint for taking **Handular** live on **`handu
 | **Render** | `handular.team@gmail.com` | Hosts the 1 free Web Service (`handular-api`) via `render.yaml` Blueprint. If you ever need to move to a fresh Render account for more capacity, `render.yaml` lets you re-deploy the exact backend setup in one click. |
 | **GitHub** | `ZeroMerge` (`ZeroMerge/handular`) | Holds `dev` and `main` branches, `render.yaml`, and GitHub Actions CI/CD. |
 | **Vercel** | Linked to GitHub (`ZeroMerge`) | Hosts `app.handular.com` (`client`) and `platform.handular.com` (`admin`) + automatic preview links for `dev`. |
-| **Supabase** | Active account | Hosts permanent free PostgreSQL (`DATABASE_URL` + `DIRECT_URL`), avoiding Render's 30-day free DB expiry. |
+| **Supabase** | Active account | Hosts permanent free PostgreSQL (`DATABASE_URL`), avoiding Render's 30-day free DB expiry. |
 | **Cron-job.org** | `handular.team@gmail.com` | Pings `https://<your-render-url>/health` every **10 minutes** so the free Render API stays awake 24/7 (for both web traffic and Telegram bot polling). |
 
 ---
@@ -91,8 +91,7 @@ Using a root `render.yaml` file gives you **Infrastructure-as-Code**:
 | Variable | Value |
 | :--- | :--- |
 | `NODE_ENV` | `production` |
-| `DATABASE_URL` | Supabase **Transaction Pooler** URL (port `6543`, `?pgbouncer=true`) |
-| `DIRECT_URL` | Supabase **Direct** URL (port `5432`) |
+| `DATABASE_URL` | Supabase PostgreSQL connection URI |
 | `CLIENT_URL` | `https://app.handular.com` |
 | `ADMIN_URL` | `https://platform.handular.com` |
 | `TELEGRAM_BOT_TOKEN` | Your `@handular_campus_bot` token |

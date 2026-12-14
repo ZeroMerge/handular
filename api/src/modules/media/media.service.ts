@@ -43,6 +43,58 @@ export class MediaService {
   }
 
   /**
+   * Generates a short-lived signed Cloudinary upload payload so browsers can upload
+   * files directly to Cloudinary without routing large binaries through the API server.
+   */
+  getUploadSignature(folder: string, publicId?: string): {
+    configured: boolean;
+    cloudName?: string;
+    apiKey?: string;
+    timestamp: number;
+    signature?: string;
+    folder: string;
+    publicId?: string;
+    uploadUrl?: string;
+  } {
+    const { cloudName, apiKey, apiSecret, isConfigured } = this.getCredentials();
+    const timestamp = Math.floor(Date.now() / 1000);
+
+    if (!isConfigured || !cloudName || !apiKey || !apiSecret) {
+      return { configured: false, timestamp, folder, publicId };
+    }
+
+    const signParams: Record<string, string | number> = {
+      folder,
+      timestamp,
+    };
+    if (publicId) {
+      signParams.public_id = publicId;
+    }
+
+    const signaturePayload =
+      Object.keys(signParams)
+        .sort()
+        .map((k) => `${k}=${signParams[k]}`)
+        .join('&') + apiSecret;
+
+    const signature = crypto
+      .createHash('sha1')
+      .update(signaturePayload)
+      .digest('hex');
+
+    return {
+      configured: true,
+      cloudName,
+      apiKey,
+      timestamp,
+      signature,
+      folder,
+      publicId,
+      uploadUrl: `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+    };
+  }
+
+  /**
    * Signs and uploads a base64 data URI or remote image URL into a structured Cloudinary folder.
    */
   async uploadToFolder(

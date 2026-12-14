@@ -279,3 +279,20 @@ enum DealStatus {
   CANCELLED
   DISPUTED
 }
+
+// -------------------------------------------------------------
+// 9. First-Party OTP Codes (Signup Verification & Password Reset)
+// -------------------------------------------------------------
+model OtpCode {
+  id         String    @id @default(uuid())
+  email      String
+  codeHash   String
+  purpose    String    // 'SIGNUP' | 'PASSWORD_RESET'
+  attempts   Int       @default(0)
+  metadata   Json?
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([email, purpose])
+}

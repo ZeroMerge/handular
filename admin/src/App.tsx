@@ -187,7 +187,39 @@ export function App() {
     sellerId?: string
   ) => {
     setUploadingPhoto(true);
+    const entityId = sellerId || `new-${Date.now()}`;
     try {
+      // 1. Try direct browser-to-Cloudinary signed upload
+      const sigRes = await adminFetch(
+        `${API_BASE_URL}/api/v1/media/signature?entityType=vendors&entityId=${encodeURIComponent(entityId)}&publicId=stall-photo`
+      );
+      if (sigRes.ok) {
+        const sig = await sigRes.json();
+        if (sig.configured && sig.uploadUrl) {
+          const form = new FormData();
+          form.append('file', file);
+          form.append('api_key', sig.apiKey);
+          form.append('timestamp', String(sig.timestamp));
+          form.append('signature', sig.signature);
+          form.append('folder', sig.folder);
+          if (sig.publicId) form.append('public_id', sig.publicId);
+
+          const cloudRes = await fetch(sig.uploadUrl, { method: 'POST', body: form });
+          if (cloudRes.ok) {
+            const cloudData = await cloudRes.json();
+            const secureUrl = String(cloudData.secure_url || '');
+            const avifUrl = secureUrl.includes('/upload/')
+              ? secureUrl.replace('/upload/', '/upload/f_avif,q_auto:good,w_1200/')
+              : secureUrl;
+            if (target === 'new') setNewSellerStallPhoto(avifUrl);
+            else setEditSellerStallPhoto(avifUrl);
+            setActionMessage('Stall photo uploaded directly to Cloudinary.');
+            return;
+          }
+        }
+      }
+
+      // 2. Fallback to API upload endpoint
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result || ''));
@@ -201,7 +233,7 @@ export function App() {
         body: JSON.stringify({
           file: dataUrl,
           entityType: 'vendors',
-          entityId: sellerId || `new-${Date.now()}`,
+          entityId,
           publicId: 'stall-photo',
         }),
       });
@@ -215,6 +247,22 @@ export function App() {
       console.error('Failed to upload stall photo:', err);
     } finally {
       setUploadingPhoto(false);
+    }
+  };
+
+  const handleDeleteSeller = async (sellerId: string) => {
+    if (!window.confirm('Remove this vendor and delete their uploaded media?')) return;
+    try {
+      const res = await adminFetch(`${API_BASE_URL}/api/v1/admin/sellers/${sellerId}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setSellers((prev) => prev.filter((s) => s.id !== sellerId));
+        setEditingSeller(null);
+        setActionMessage('Vendor and uploaded media removed.');
+      }
+    } catch (err) {
+      console.error('Failed to remove vendor:', err);
     }
   };
 
@@ -2513,22 +2561,31 @@ export function App() {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#eceae2]">
-              <Button
+            <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#eceae2]">
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setEditingSeller(null)}
+                onClick={() => handleDeleteSeller(editingSeller.id)}
+                className="h-8 px-3 rounded-[5px] text-xs text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
               >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-              >
-                Update Vendor Profile
-              </Button>
+                Remove Vendor
+              </button>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setEditingSeller(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                >
+                  Update Vendor Profile
+                </Button>
+              </div>
             </div>
           </form>
         </div>

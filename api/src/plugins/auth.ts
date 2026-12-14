@@ -14,7 +14,12 @@ declare module 'fastify' {
 
 declare module '@fastify/jwt' {
   interface FastifyJWT {
-    payload: { sub?: string; id?: string; email?: string; role?: 'ADMIN' | 'STAFF' | 'STUDENT' };
+    payload: {
+      sub?: string;
+      id?: string;
+      email?: string;
+      role?: 'ADMIN' | 'STAFF' | 'STUDENT' | 'STUDENT_REFRESH';
+    };
     user: AuthenticatedUser;
   }
 }

@@ -1,3 +1,5 @@
+import { renderHandularEmailTemplate } from './email-template';
+
 export class EmailService {
   private getConfig() {
     const apiKey = process.env.RESEND_API_KEY;
@@ -13,7 +15,9 @@ export class EmailService {
   }): Promise<boolean> {
     const { apiKey, from, isConfigured } = this.getConfig();
     if (!isConfigured || !apiKey) {
-      console.log(`[EmailService] (Preview - RESEND_API_KEY not set) To: ${params.to} | Subject: ${params.subject}`);
+      console.log(
+        `[EmailService] (Preview - RESEND_API_KEY not set) To: ${params.to} | Subject: ${params.subject}`
+      );
       return false;
     }
 
@@ -44,38 +48,50 @@ export class EmailService {
     }
   }
 
-  async sendWelcomeEmail(to: string, fullName: string) {
+  async sendSignupOtp(to: string, code: string, fullName?: string) {
+    const greeting = fullName ? `Hi ${fullName}, enter` : 'Enter';
     return this.sendEmail({
       to,
-      subject: 'Welcome to Handular Campus Marketplace',
-      html: `
-        <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#10393b;">
-          <h2 style="margin-bottom:8px;">Welcome to Handular, ${fullName}!</h2>
-          <p style="color:#444;line-height:1.6;">
-            Your student account is ready. Submit a laptop or phone request anytime and verified campus vendors will send offers straight to your portal.
-          </p>
-          <p style="margin-top:20px;">
-            <a href="https://app.handular.com" style="background:#10393b;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;">Open Handular App</a>
-          </p>
-        </div>
-      `,
+      subject: `${code} is your Handular verification code`,
+      html: renderHandularEmailTemplate({
+        title: 'Verify your email',
+        subtitle: `${greeting} this 6-digit code to finish creating your Handular student account.`,
+        otpCode: code,
+        expiryMinutes: 10,
+      }),
     });
   }
 
   async sendPasswordResetCode(to: string, code: string) {
     return this.sendEmail({
       to,
-      subject: 'Your Handular Password Reset Code',
-      html: `
-        <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#10393b;">
-          <h2>Reset Your Password</h2>
-          <p style="color:#444;">Use this 6-digit code to reset your Handular password. It expires in 15 minutes.</p>
-          <div style="font-size:28px;font-weight:bold;letter-spacing:6px;background:#f5f4ef;padding:14px 20px;border-radius:8px;display:inline-block;margin:12px 0;">
-            ${code}
-          </div>
-          <p style="color:#777;font-size:12px;">If you did not request this, you can safely ignore this email.</p>
-        </div>
-      `,
+      subject: `${code} is your Handular password reset code`,
+      html: renderHandularEmailTemplate({
+        title: 'Reset your password',
+        subtitle:
+          'Enter this 6-digit code in Handular to set a new password for your account.',
+        otpCode: code,
+        expiryMinutes: 10,
+      }),
+    });
+  }
+
+  async sendWelcomeEmail(to: string, fullName: string) {
+    const clientUrl = (process.env.CLIENT_URL || 'https://app.handular.com').replace(
+      /\/$/,
+      ''
+    );
+    return this.sendEmail({
+      to,
+      subject: 'Welcome to Handular Campus Marketplace',
+      html: renderHandularEmailTemplate({
+        title: `Welcome to Handular, ${fullName}`,
+        subtitle:
+          'Your student account is verified. Submit a laptop or phone request anytime and verified campus vendors will send offers straight to your portal.',
+        actionLabel: 'Open Handular App',
+        actionUrl: clientUrl,
+        footnote: 'Need help with a request? Reply to our campus support desk anytime.',
+      }),
     });
   }
 
@@ -87,24 +103,30 @@ export class EmailService {
     deviceName: string;
     price: number;
   }) {
+    const clientUrl = (process.env.CLIENT_URL || 'https://app.handular.com').replace(
+      /\/$/,
+      ''
+    );
+    const details = [
+      { label: 'Device', value: params.deviceName },
+      { label: 'Agreed Price', value: `₦${Number(params.price).toLocaleString()}` },
+      { label: 'Request ID', value: `#${params.publicToken}` },
+    ];
+    if (params.trackingCode) {
+      details.push({ label: 'Campus Pickup Code', value: params.trackingCode });
+    }
+
     return this.sendEmail({
       to: params.to,
       subject: `Deal Locked: #${params.publicToken} (${params.deviceName})`,
-      html: `
-        <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#10393b;">
-          <h2>Deal Locked In!</h2>
-          <p style="color:#444;line-height:1.6;">
-            Hi ${params.buyerName}, you have locked in <strong>${params.deviceName}</strong> for <strong>₦${Number(params.price).toLocaleString()}</strong>.
-          </p>
-          <div style="background:#f5f4ef;padding:14px 18px;border-radius:8px;margin:16px 0;">
-            <div><strong>Request ID:</strong> #${params.publicToken}</div>
-            ${params.trackingCode ? `<div style="margin-top:6px;"><strong>Campus Pickup Code:</strong> ${params.trackingCode}</div>` : ''}
-          </div>
-          <p style="color:#444;line-height:1.6;">
-            Campus ops is coordinating physical inspection at the desk. Track live updates anytime at <a href="https://app.handular.com">app.handular.com</a>.
-          </p>
-        </div>
-      `,
+      html: renderHandularEmailTemplate({
+        title: 'Deal locked in!',
+        subtitle: `Hi ${params.buyerName}, campus operations is preparing your device for physical inspection and handover.`,
+        details,
+        actionLabel: 'Track Your Deal',
+        actionUrl: `${clientUrl}/?token=${encodeURIComponent(params.publicToken)}&view=tracker`,
+        footnote: 'Keep your campus pickup code private until inspection is complete.',
+      }),
     });
   }
 }

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { broadcastService } from '../broadcast/broadcast.service';
 import { sharedStore } from '../common/store';
 import { prisma } from '../common/prisma';
+import { mediaService } from '../media/media.service';
 
 const CreateSellerSchema = z.object({
   businessName: z.string().min(2),
@@ -676,6 +677,32 @@ export async function adminRoutes(fastify: FastifyInstance) {
       );
 
       return reply.send({ message: 'Seller updated successfully', data: unpackSeller(seller) });
+    } catch (err: any) {
+      return reply.status(400).send({ error: err.message });
+    }
+  });
+
+  // 8.2. Delete Seller & Clean Up Cloudinary Folder
+  fastify.delete('/api/v1/admin/sellers/:id', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    try {
+      await mediaService.deleteFolder(`handular/vendors/${id}`).catch(() => {});
+      try {
+        await prisma.seller.delete({ where: { id } });
+      } catch {
+        const idx = sharedStore.sellers.findIndex((s) => s.id === id);
+        if (idx !== -1) sharedStore.sellers.splice(idx, 1);
+      }
+
+      recordAudit(
+        'VENDOR_DELETED',
+        (request as any).user?.email || 'admin@handular.com',
+        'VENDOR',
+        `Removed vendor ${id} and cleaned up Cloudinary folder`,
+        id
+      );
+
+      return reply.send({ message: 'Seller and media deleted successfully' });
     } catch (err: any) {
       return reply.status(400).send({ error: err.message });
     }

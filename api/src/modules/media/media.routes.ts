@@ -10,7 +10,31 @@ const UploadSchema = z.object({
 });
 
 export async function mediaRoutes(fastify: FastifyInstance) {
-  // Upload image (base64 data URI or URL) into structured Cloudinary folder
+  // 1. Direct Browser Signed Upload Signature (avoids routing image binaries through API RAM)
+  fastify.get('/api/v1/media/signature', async (request, reply) => {
+    const {
+      entityType = 'vendors',
+      entityId = 'general',
+      publicId,
+    } = (request.query as {
+      entityType?: string;
+      entityId?: string;
+      publicId?: string;
+    }) || {};
+
+    const safeType = ['vendors', 'requests', 'students'].includes(entityType)
+      ? entityType
+      : 'vendors';
+    const safeId = entityId.replace(/[^a-zA-Z0-9_-]/g, '') || 'general';
+    const safePublicId = publicId
+      ? publicId.replace(/[^a-zA-Z0-9_-]/g, '')
+      : undefined;
+    const folder = `handular/${safeType}/${safeId}`;
+
+    return reply.send(mediaService.getUploadSignature(folder, safePublicId));
+  });
+
+  // 2. Server-mediated upload fallback (used by Telegram ingestion & local dev fallback)
   fastify.post('/api/v1/media/upload', async (request, reply) => {
     const parsed = UploadSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -33,7 +57,7 @@ export async function mediaRoutes(fastify: FastifyInstance) {
     });
   });
 
-  // Delete an entity's media folder (admin only)
+  // 3. Delete an entity's media folder (admin only)
   fastify.delete(
     '/api/v1/media/folder',
     { onRequest: [fastify.authenticateStaff] },

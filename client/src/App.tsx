@@ -50,12 +50,31 @@ export function App() {
           setActiveChatId(storedChatId);
         }
 
-        // Revalidate session with backend
+        // Revalidate session with backend (with automatic refresh token fallback)
         fetch(`${API_BASE_URL}/api/v1/auth/me`, {
           headers: { Authorization: `Bearer ${storedToken}` },
         })
-          .then((res) => {
+          .then(async (res) => {
             if (res.ok) return res.json();
+            const storedRefresh = localStorage.getItem('handular_refresh_token');
+            if (storedRefresh) {
+              const refRes = await fetch(`${API_BASE_URL}/api/v1/auth/refresh`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ refreshToken: storedRefresh }),
+              });
+              if (refRes.ok) {
+                const refData = await refRes.json();
+                if (refData?.token) {
+                  setAuthToken(refData.token);
+                  localStorage.setItem('handular_token', refData.token);
+                  if (refData.refreshToken) {
+                    localStorage.setItem('handular_refresh_token', refData.refreshToken);
+                  }
+                  return refData;
+                }
+              }
+            }
             throw new Error('Session expired');
           })
           .then((data) => {
@@ -66,6 +85,7 @@ export function App() {
           })
           .catch(() => {
             localStorage.removeItem('handular_token');
+            localStorage.removeItem('handular_refresh_token');
             localStorage.removeItem('handular_user');
             setCurrentUser(null);
             setAuthToken(null);
@@ -97,12 +117,15 @@ export function App() {
     }
   }, []);
 
-  const handleAuthSuccess = (user: StudentUser, token: string) => {
+  const handleAuthSuccess = (user: StudentUser, token: string, refreshToken?: string) => {
     setCurrentUser(user);
     setAuthToken(token);
     try {
       localStorage.setItem('handular_user', JSON.stringify(user));
       localStorage.setItem('handular_token', token);
+      if (refreshToken) {
+        localStorage.setItem('handular_refresh_token', refreshToken);
+      }
 
       // Restore and sync draft chat if one was started before signing in
       const draftRaw = localStorage.getItem('handular_draft_chat');
@@ -155,6 +178,7 @@ export function App() {
     try {
       localStorage.removeItem('handular_user');
       localStorage.removeItem('handular_token');
+      localStorage.removeItem('handular_refresh_token');
       localStorage.removeItem('handular_active_chat');
     } catch (err) {
       console.warn('Failed to clear session:', err);

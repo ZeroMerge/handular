@@ -9,6 +9,7 @@ import {
 } from './ui/icons';
 import { StudentUser } from '../types';
 import { Button } from './ui/button';
+import { uploadImageDirect } from '../lib/cloudinary';
 
 interface ProfileViewProps {
   user: StudentUser;
@@ -128,9 +129,40 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     try {
       setIsUpdating(true);
       const cleanDataUri = await sanitizeAndCompressImage(file);
-      await handleSaveAvatar(cleanDataUri);
+      // Convert sanitized canvas image to Blob and upload directly to Cloudinary
+      const blobRes = await fetch(cleanDataUri);
+      const cleanBlob = await blobRes.blob();
+      const uploadedUrl = await uploadImageDirect({
+        apiBaseUrl,
+        fileOrBlob: cleanBlob,
+        fallbackDataUri: cleanDataUri,
+        entityType: 'students',
+        entityId: user.id,
+        publicId: 'avatar',
+      });
+      await handleSaveAvatar(uploadedUrl);
     } catch (err) {
       console.warn('Image optimization error:', err);
+      setIsUpdating(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!window.confirm('Delete your student account and remove your uploaded profile photo?')) {
+      return;
+    }
+    try {
+      setIsUpdating(true);
+      const res = await fetch(`${apiBaseUrl}/api/v1/auth/account`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        onSignOut();
+      }
+    } catch (err) {
+      console.warn('Delete account error:', err);
+    } finally {
       setIsUpdating(false);
     }
   };
@@ -251,8 +283,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </div>
 
-        {/* Action Footer - Only Filled Sign Out Button */}
-        <div className="pt-2 flex items-center justify-end">
+        {/* Action Footer */}
+        <div className="pt-2 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={handleDeleteAccount}
+            disabled={isUpdating}
+            className="text-xs text-[#888888] hover:text-red-600 transition-colors font-normal cursor-pointer"
+          >
+            Delete Account
+          </button>
           <Button
             variant="ghost"
             size="sm"

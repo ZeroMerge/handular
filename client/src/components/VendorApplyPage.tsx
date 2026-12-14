@@ -122,8 +122,25 @@ export const VendorApplyPage: React.FC<VendorApplyPageProps> = ({
           </div>
           <h1 className="text-2xl font-normal text-[#10393b]">Application Received</h1>
           <p className="text-xs text-[#555555] leading-relaxed">
-            Our campus operations team will review your store details and verify your account. Once approved, you will receive live student requests on Telegram.
+            Our campus operations team will review your store details and verify your account. Once approved, you will receive live student requests on Telegram via{' '}
+            <a
+              href="https://t.me/HandularBot"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#10393b] font-medium underline"
+            >
+              @HandularBot
+            </a>
+            .
           </p>
+          <a
+            href="https://t.me/HandularBot"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full h-10 rounded-[10px] bg-[#eceae2] hover:bg-[#e4e1d7] text-xs font-medium text-[#10393b] flex items-center justify-center transition-colors"
+          >
+            Open @HandularBot on Telegram
+          </a>
           <Button variant="primary" size="md" onClick={onBackHome} className="w-full h-10 text-xs">
             Back to Handular
           </Button>

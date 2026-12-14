@@ -13,6 +13,7 @@ interface CustomDropdownProps {
   placeholder?: string;
   className?: string;
   roundedClass?: string;
+  triggerClassName?: string;
   icon?: React.ReactNode;
 }
 
@@ -23,6 +24,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
   placeholder = 'Select an option',
   className = '',
   roundedClass = 'rounded-[10px]',
+  triggerClassName = '',
   icon,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -62,7 +64,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full h-11 px-3.5 ${roundedClass} bg-[#eceae2] hover:bg-[#e4e1d7] focus:bg-white text-sm text-[#10393b] flex items-center justify-between transition-all outline-none focus:ring-2 focus:ring-[#30c5ce]/30 cursor-pointer select-none`}
+        className={`w-full h-11 px-3.5 ${roundedClass} bg-[#eceae2] hover:bg-[#e4e1d7] focus:bg-white text-sm text-[#10393b] flex items-center justify-between transition-all outline-none focus:ring-2 focus:ring-[#30c5ce]/30 cursor-pointer select-none ${triggerClassName}`}
       >
         <div className="flex items-center gap-2.5 truncate">
           {icon && <span className="text-[#777777] shrink-0">{icon}</span>}

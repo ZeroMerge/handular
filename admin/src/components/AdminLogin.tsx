@@ -75,97 +75,86 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-[#f5f4ef] flex flex-col items-center justify-center p-4 sm:p-6 font-sans selection:bg-[#10393b] selection:text-white">
-      <div className="flex justify-center mb-6">
-        <img
-          src="/handular_icon.png"
-          alt="Handular"
-          className="w-12 h-12 max-w-[48px] rounded-[6px] object-contain mx-auto"
-        />
-      </div>
-
-      <div className="w-full max-w-[380px] bg-white rounded-[10px] p-6 sm:p-8 animate-chat-morph">
-        <div className="text-center mb-6">
-          <h1 className="text-2xl sm:text-3xl font-normal tracking-tight text-[#10393b]">
+    <div className="min-h-screen bg-[#f5f4ef] flex flex-col items-center justify-center px-5 py-10 font-sans selection:bg-[#10393b] selection:text-white">
+      <div className="w-full max-w-[360px]">
+        <div className="flex flex-col items-center text-center mb-7">
+          <img
+            src="/handular_icon.png"
+            alt="Handular"
+            className="w-12 h-12 rounded-[12px] object-contain mb-4"
+          />
+          <h1 className="text-[28px] font-medium tracking-[-0.025em] text-[#10393b]">
             {needsSetup ? 'Create Admin' : 'Admin Portal'}
           </h1>
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-[6px] bg-red-50 text-red-600 text-xs flex items-center gap-2 font-normal">
+          <div className="mb-4 p-3 rounded-[12px] bg-red-500/10 text-red-700 text-xs flex items-center gap-2 font-normal">
             <ExclamationCircleIcon className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} className="space-y-3">
           {needsSetup && (
-            <div>
-              <label className="block text-xs font-normal text-[#555555] mb-1">
-                Full Name
-              </label>
-              <div className="relative">
-                <UserIcon className="w-4 h-4 text-[#888888] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Founder / Lead Admin"
-                  className="w-full h-11 pl-10 pr-4 rounded-[6px] bg-[#eceae2] focus:bg-white text-sm text-[#10393b] placeholder:text-[#999999] outline-none transition-all focus:ring-2 focus:ring-[#30c5ce]/30 font-normal"
-                  required
-                />
-              </div>
+            <div className="relative">
+              <UserIcon className="w-4 h-4 text-[#8e8e93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                autoComplete="name"
+                aria-label="Full Name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Full Name"
+                className="w-full h-12 pl-10 pr-4 rounded-[12px] bg-white border border-[#e3e0d7] focus:border-[#10393b]/30 text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
+                required
+              />
             </div>
           )}
 
-          <div>
-            <label className="block text-xs font-normal text-[#555555] mb-1">
-              Email
-            </label>
-            <div className="relative">
-              <EnvelopeIcon className="w-4 h-4 text-[#888888] absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@handular.com"
-                className="w-full h-11 pl-10 pr-4 rounded-[6px] bg-[#eceae2] focus:bg-white text-sm text-[#10393b] placeholder:text-[#999999] outline-none transition-all focus:ring-2 focus:ring-[#30c5ce]/30 font-normal"
-                required
-              />
-            </div>
+          <div className="relative">
+            <EnvelopeIcon className="w-4 h-4 text-[#8e8e93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="email"
+              autoComplete="email"
+              aria-label="Email Address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Email Address"
+              className="w-full h-12 pl-10 pr-4 rounded-[12px] bg-white border border-[#e3e0d7] focus:border-[#10393b]/30 text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
+              required
+            />
           </div>
 
-          <div>
-            <label className="block text-xs font-normal text-[#555555] mb-1">
-              Password
-            </label>
-            <div className="relative">
-              <LockClosedIcon className="w-4 h-4 text-[#888888] absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={needsSetup ? 'Min 8 characters' : '••••••••'}
-                className="w-full h-11 pl-10 pr-10 rounded-[6px] bg-[#eceae2] focus:bg-white text-sm text-[#10393b] placeholder:text-[#999999] outline-none transition-all focus:ring-2 focus:ring-[#30c5ce]/30 font-normal"
-                required
-                minLength={needsSetup ? 8 : 1}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#888888] hover:text-[#10393b] cursor-pointer"
-              >
-                {showPassword ? <EyeSlashIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
-              </button>
-            </div>
+          <div className="relative">
+            <LockClosedIcon className="w-4 h-4 text-[#8e8e93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type={showPassword ? 'text' : 'password'}
+              autoComplete={needsSetup ? 'new-password' : 'current-password'}
+              aria-label="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={needsSetup ? 'Password (min 8 characters)' : 'Password'}
+              className="w-full h-12 pl-10 pr-10 rounded-[12px] bg-white border border-[#e3e0d7] focus:border-[#10393b]/30 text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
+              required
+              minLength={needsSetup ? 8 : 1}
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8e8e93] hover:text-[#10393b] transition-colors cursor-pointer"
+            >
+              {showPassword ? <EyeSlashIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
+            </button>
           </div>
 
-          <div className="pt-1.5">
+          <div className="pt-2">
             <Button
               type="submit"
               variant="primary"
               size="lg"
-              className="w-full h-11 text-sm font-normal"
+              className="w-full h-12 rounded-[12px] text-[15px] font-medium"
               disabled={loading}
             >
               {loading ? (

@@ -1,5 +1,4 @@
 import { ChannelType, BroadcastStatus } from '@prisma/client';
-import { sharedStore } from '../common/store';
 import { prisma } from '../common/prisma';
 
 export class BroadcastService {
@@ -10,53 +9,31 @@ export class BroadcastService {
     broadcastedCount: number;
     sellers: { id: string; name: string; channel: string }[];
   }> {
-    let request: any = null;
-    try {
-      request = await prisma.buyerRequest.findUnique({
-        where: { id: requestId },
-      });
-    } catch (e) {
-      console.warn('[BroadcastService] Prisma request lookup failed, using shared store:', e);
-    }
-
-    if (!request) {
-      request = sharedStore.requests.find((r) => r.id === requestId || r.publicToken === requestId);
-    }
-
-    if (!request) {
-      // Default to first active request if ID matches neither
-      request = sharedStore.requests[0];
-    }
+    const request = await prisma.buyerRequest.findFirst({
+      where: {
+        OR: [{ id: requestId }, { publicToken: requestId }],
+      },
+    });
 
     if (!request) {
       throw new Error(`Request ${requestId} not found`);
     }
 
-    // Find all verified sellers that match this product category
-    let matchingSellers: any[] = [];
-    try {
-      matchingSellers = await prisma.seller.findMany({
-        where: {
-          verificationStatus: 'VERIFIED',
-          categories: { has: request.category },
-        },
-      });
-    } catch (e) {
-      console.warn('[BroadcastService] Prisma sellers lookup failed, using shared store:', e);
-    }
-
-    if (!matchingSellers || matchingSellers.length === 0) {
-      matchingSellers = sharedStore.sellers.filter(
-        (s) => s.categories.includes(request.category) || s.verificationStatus === 'VERIFIED'
-      );
-    }
+    // Find only VERIFIED sellers matching this product category
+    const matchingSellers = await prisma.seller.findMany({
+      where: {
+        verificationStatus: 'VERIFIED',
+        categories: { has: request.category },
+      },
+    });
 
     if (matchingSellers.length === 0) {
-      matchingSellers = sharedStore.sellers;
+      return { broadcastedCount: 0, sellers: [] };
     }
 
     const specs = (request.targetSpecs as any) || {};
-    const broadcastText = `⚡ *NEW HANDULAR BUYER REQUEST: #${request.publicToken}*\n` +
+    const broadcastText =
+      `⚡ *NEW HANDULAR BUYER REQUEST: #${request.publicToken}*\n` +
       `📦 Category: *${request.category}*\n` +
       `🎯 Target: *${specs.brand || 'Any Brand'}* (${specs.useCase || 'General Campus Use'})\n` +
       `💰 Budget: Up to *₦${Number(request.maxBudget).toLocaleString()}*\n` +
@@ -69,44 +46,52 @@ export class BroadcastService {
       let telegramSuccess = false;
       let whatsappSuccess = false;
 
-      // 1. Dispatch to Telegram if telegramHandle is configured
       if (seller.telegramHandle) {
-        telegramSuccess = await this.sendTelegramMessage(seller.telegramHandle, broadcastText);
-        console.log(`[Broadcast] Telegram dispatch to ${seller.businessName} (${seller.telegramHandle}): ${telegramSuccess ? 'SUCCESS' : 'FAILED'}`);
+        telegramSuccess = await this.sendTelegramMessage(
+          seller.telegramHandle,
+          broadcastText
+        );
       }
 
-      // 2. Dispatch to WhatsApp via Evolution API if configured and not dummy phone
       if (seller.whatsappNumber && !seller.whatsappNumber.startsWith('tg_')) {
-        whatsappSuccess = await this.sendWhatsAppMessage(seller.whatsappNumber, broadcastText);
-        console.log(`[Broadcast] WhatsApp dispatch to ${seller.businessName} (${seller.whatsappNumber}): ${whatsappSuccess ? 'SUCCESS' : 'FAILED'}`);
+        whatsappSuccess = await this.sendWhatsAppMessage(
+          seller.whatsappNumber,
+          broadcastText
+        );
       }
 
-      const channel = (whatsappSuccess && telegramSuccess) 
-        ? ChannelType.WHATSAPP 
-        : (whatsappSuccess ? ChannelType.WHATSAPP : ChannelType.TELEGRAM);
+      const channel =
+        whatsappSuccess && telegramSuccess
+          ? ChannelType.WHATSAPP
+          : whatsappSuccess
+          ? ChannelType.WHATSAPP
+          : ChannelType.TELEGRAM;
 
-      // Record in DB if connected
-      try {
-        await prisma.requestBroadcast.upsert({
-          where: {
-            requestId_sellerId: {
-              requestId: request.id,
-              sellerId: seller.id,
-            },
-          },
-          create: {
+      await prisma.requestBroadcast.upsert({
+        where: {
+          requestId_sellerId: {
             requestId: request.id,
             sellerId: seller.id,
-            channel,
-            status: BroadcastStatus.SENT,
-            sentAt: new Date(),
           },
-          update: {
-            status: BroadcastStatus.SENT,
-            sentAt: new Date(),
-          },
-        });
-      } catch {}
+        },
+        create: {
+          requestId: request.id,
+          sellerId: seller.id,
+          channel,
+          status:
+            telegramSuccess || whatsappSuccess
+              ? BroadcastStatus.SENT
+              : BroadcastStatus.DELIVERED,
+          sentAt: new Date(),
+        },
+        update: {
+          status:
+            telegramSuccess || whatsappSuccess
+              ? BroadcastStatus.SENT
+              : BroadcastStatus.DELIVERED,
+          sentAt: new Date(),
+        },
+      });
 
       broadcastResults.push({
         id: seller.id,
@@ -115,15 +100,10 @@ export class BroadcastService {
       });
     }
 
-    // Mark request as BROADCASTED in DB and store
-    try {
-      await prisma.buyerRequest.update({
-        where: { id: request.id },
-        data: { status: 'BROADCASTED' },
-      });
-    } catch {}
-
-    sharedStore.rebroadcastRequest(request.id);
+    await prisma.buyerRequest.update({
+      where: { id: request.id },
+      data: { status: 'BROADCASTED' },
+    });
 
     return {
       broadcastedCount: broadcastResults.length,
@@ -137,7 +117,6 @@ export class BroadcastService {
     const instance = process.env.EVOLUTION_INSTANCE_NAME || 'handular-bot';
 
     if (!evoUrl || !evoKey) {
-      console.warn(`[WhatsApp Broadcast] Evolution API URL or key not configured.`);
       return false;
     }
 
@@ -146,7 +125,7 @@ export class BroadcastService {
       const res = await fetch(`${evoUrl}/message/sendText/${instance}`, {
         method: 'POST',
         headers: {
-          apikey: evoKey || '',
+          apikey: evoKey,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -161,23 +140,29 @@ export class BroadcastService {
     }
   }
 
-  public async sendTelegramMessage(chatIdOrUsername: string, text: string): Promise<boolean> {
+  public async sendTelegramMessage(
+    chatIdOrUsername: string,
+    text: string
+  ): Promise<boolean> {
     const botToken = process.env.TELEGRAM_BOT_TOKEN;
 
-    if (!botToken) {
-      console.warn(`[Telegram Broadcast] Telegram bot token not configured.`);
+    if (!botToken || botToken === 'local-telegram-token') {
       return false;
     }
 
     try {
-      const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: chatIdOrUsername,
-          text,
-        }),
-      });
+      const res = await fetch(
+        `https://api.telegram.org/bot${botToken}/sendMessage`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: chatIdOrUsername,
+            text,
+            parse_mode: 'Markdown',
+          }),
+        }
+      );
       return res.ok;
     } catch (err) {
       console.warn(`Telegram dispatch error for ${chatIdOrUsername}:`, err);

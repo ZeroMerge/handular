@@ -1,5 +1,4 @@
 import { debouncerService } from '../debouncer/debouncer.service';
-import { sharedStore } from '../common/store';
 import { prisma } from '../common/prisma';
 
 export class TelegramService {
@@ -71,54 +70,60 @@ export class TelegramService {
     const text = (message.text || message.caption || '').trim();
     const photo = message.photo && message.photo.length > 0 ? message.photo[message.photo.length - 1] : undefined;
 
-    // Handle /start or /help greetings and automatically register/link the seller
+    // Handle /start or /help greetings and register pending seller (never auto-verify strangers)
     if (text === '/start' || text === '/help') {
       try {
-        const contactName = [message.from?.first_name, message.from?.last_name].filter(Boolean).join(' ') || 'Campus Vendor';
-        let seller = sharedStore.getOrCreateSeller({
-          phone: `tg_${chatId}`,
-          telegramHandle: chatId,
-          contactName,
+        const contactName =
+          [message.from?.first_name, message.from?.last_name]
+            .filter(Boolean)
+            .join(' ') || 'Campus Vendor';
+
+        let seller = await prisma.seller.findFirst({
+          where: {
+            OR: [
+              { telegramHandle: chatId },
+              ...(rawUsername
+                ? [
+                    { telegramHandle: rawUsername },
+                    { telegramHandle: `@${rawUsername}` },
+                  ]
+                : []),
+              { whatsappNumber: `tg_${chatId}` },
+            ],
+          },
         });
 
-        try {
-          let dbSeller = await prisma.seller.findFirst({
-            where: {
-              OR: [
-                { telegramHandle: chatId },
-                ...(rawUsername ? [
-                  { telegramHandle: rawUsername },
-                  { telegramHandle: `@${rawUsername}` },
-                ] : []),
-                { whatsappNumber: `tg_${chatId}` },
-              ],
+        if (!seller) {
+          seller = await prisma.seller.create({
+            data: {
+              businessName: `${contactName}'s Tech Hub`,
+              contactName,
+              whatsappNumber: `tg_${chatId}`,
+              telegramHandle: chatId,
+              categories: ['LAPTOPS', 'PHONES', 'ACCESSORIES'],
+              verificationStatus: 'PENDING',
             },
           });
+        } else if (seller.telegramHandle !== chatId) {
+          seller = await prisma.seller.update({
+            where: { id: seller.id },
+            data: { telegramHandle: chatId },
+          });
+        }
 
-          if (!dbSeller) {
-            await prisma.seller.create({
-              data: {
-                id: seller.id,
-                businessName: seller.businessName,
-                contactName,
-                whatsappNumber: `tg_${chatId}`,
-                telegramHandle: chatId,
-                categories: ['LAPTOPS', 'PHONES', 'ACCESSORIES'],
-                verificationStatus: 'VERIFIED',
-              },
-            });
-          }
-        } catch {}
-
-        const welcome = `👋 *Welcome to Handular Campus Marketplace, ${seller.contactName}!* 🎓\n\n` +
-          `🎉 *You are officially connected as a Verified Vendor* for:\n` +
-          `📦 *${seller.categories.join(', ')}*\n` +
-          `🆔 *Vendor Telegram ID:* \`${chatId}\`\n\n` +
-          `*How it works:*\n` +
-          `1. ⚡ When a student requests a device on campus, our system dispatches a broadcast alert directly to you here.\n` +
-          `2. 💬 Reply directly with your asking price (₦), condition, specifications, and photos.\n` +
-          `3. 🤖 Our AI compiles your offer and connects you with the student buyer!\n\n` +
-          `*Try it now:* Reply with any laptop or phone you currently have in stock!`;
+        const isVerified = seller.verificationStatus === 'VERIFIED';
+        const clientUrl = (process.env.CLIENT_URL || 'https://app.handular.com').replace(/\/$/, '');
+        const welcome = isVerified
+          ? `👋 *Welcome back to Handular, ${seller.contactName}!* 🎓\n\n` +
+            `✅ Your account is *Verified* for: *${seller.categories.join(', ')}*\n` +
+            `🆔 *Vendor Telegram ID:* \`${chatId}\`\n\n` +
+            `You will receive student device requests here. Reply with photos, specs, and your asking price (₦)!`
+          : `👋 *Welcome to Handular, ${seller.contactName}!* 🎓\n\n` +
+            `🆔 *Your Vendor Telegram ID:* \`${chatId}\`\n` +
+            `⏳ *Status:* Pending Verification\n\n` +
+            `To start receiving student device requests, complete your vendor application (stall location, photo & ID) at:\n` +
+            `${clientUrl}/vendor/apply\n\n` +
+            `Our campus team will approve your account shortly.`;
 
         await this.sendMessage(chatId, welcome, 'Markdown');
       } catch (err: any) {

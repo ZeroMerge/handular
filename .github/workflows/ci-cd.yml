@@ -16,17 +16,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 9
+        uses: actions/checkout@v5
 
       - name: Setup Node.js 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 20
+          package-manager-cache: false
+
+      - name: Setup pnpm
+        run: npm install -g pnpm@9
 
       - name: Verify & Build API
         working-directory: api
@@ -34,6 +33,7 @@ jobs:
           pnpm install --frozen-lockfile
           npx prisma generate
           pnpm build
+          pnpm test
 
       - name: Verify & Build Student Client
         working-directory: client
@@ -63,24 +63,6 @@ jobs:
           else
             curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
             echo "Render deploy triggered successfully."
-          fi
-
-      - name: Trigger Vercel Client Deploy (optional hook)
-        env:
-          VERCEL_CLIENT_DEPLOY_HOOK: ${{ secrets.VERCEL_CLIENT_DEPLOY_HOOK }}
-        run: |
-          if [ -n "$VERCEL_CLIENT_DEPLOY_HOOK" ]; then
-            curl -fsS -X POST "$VERCEL_CLIENT_DEPLOY_HOOK"
-            echo "Vercel Client deploy triggered."
-          fi
-
-      - name: Trigger Vercel Admin Deploy (optional hook)
-        env:
-          VERCEL_ADMIN_DEPLOY_HOOK: ${{ secrets.VERCEL_ADMIN_DEPLOY_HOOK }}
-        run: |
-          if [ -n "$VERCEL_ADMIN_DEPLOY_HOOK" ]; then
-            curl -fsS -X POST "$VERCEL_ADMIN_DEPLOY_HOOK"
-            echo "Vercel Admin deploy triggered."
           fi
 
       - name: Verify Live API Health

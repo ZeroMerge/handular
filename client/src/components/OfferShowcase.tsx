@@ -50,7 +50,11 @@ export const OfferShowcase: React.FC<OfferShowcaseProps> = ({
     const startTime = Date.now();
     try {
       setError(null);
-      const res = await fetch(`${apiBaseUrl}/api/v1/offers/${token}`);
+      const res = await fetch(`${apiBaseUrl}/api/v1/offers/${token}`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('handular_token') || ''}`,
+        },
+      });
       if (!res.ok) {
         throw new Error(`Failed to load offers for ${token}`);
       }

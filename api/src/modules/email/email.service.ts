@@ -130,6 +130,35 @@ export class EmailService {
     });
   }
 
+  async sendOfferApprovedEmail(params: {
+    to: string;
+    buyerName: string;
+    publicToken: string;
+    deviceName: string;
+    price: number;
+  }) {
+    const clientUrl = (process.env.CLIENT_URL || 'https://app.handular.com').replace(
+      /\/$/,
+      ''
+    );
+    return this.sendEmail({
+      to: params.to,
+      subject: `New Verified Offer for #${params.publicToken}: ${params.deviceName}`,
+      html: renderHandularEmailTemplate({
+        title: 'A verified offer is ready!',
+        subtitle: `Hi ${params.buyerName}, campus staff reviewed and approved a matching offer for your request.`,
+        details: [
+          { label: 'Device', value: params.deviceName },
+          { label: 'Price', value: `₦${Number(params.price).toLocaleString()}` },
+          { label: 'Request ID', value: `#${params.publicToken}` },
+        ],
+        actionLabel: 'Compare & Select Offer',
+        actionUrl: `${clientUrl}/offers/${encodeURIComponent(params.publicToken)}`,
+        footnote: 'Review the specs and photos on Handular before the request expires.',
+      }),
+    });
+  }
+
   async sendStaffInviteEmail(params: {
     to: string;
     fullName: string;

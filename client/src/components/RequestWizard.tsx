@@ -13,6 +13,7 @@ interface RequestWizardProps {
   currentUser: StudentUser | null;
   activeChatId: string | null;
   onChatSessionCreated?: (chatId: string) => void;
+  onRequireAuth?: () => void;
 }
 
 type Step = 'category' | 'brand' | 'use_case' | 'budget' | 'specs' | 'summary' | 'completed';
@@ -123,6 +124,7 @@ export const RequestWizard: React.FC<RequestWizardProps> = ({
   currentUser,
   activeChatId,
   onChatSessionCreated,
+  onRequireAuth,
 }) => {
   const firstName = currentUser?.fullName?.split(' ')[0] || 'there';
 
@@ -662,6 +664,12 @@ export const RequestWizard: React.FC<RequestWizardProps> = ({
 
   // STEP 6: Submit Request to Verified Campus Sellers
   const handleSubmitRequest = async () => {
+    const token = localStorage.getItem('handular_token');
+    if (!currentUser || !token) {
+      onRequireAuth?.();
+      return;
+    }
+
     setIsSubmitting(true);
     setSubmitError(null);
 

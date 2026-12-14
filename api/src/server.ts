@@ -149,9 +149,16 @@ async function main() {
     };
   });
 
+  // Fail fast in production if JWT secret is missing or weak
+  const jwtSecret = process.env.JWT_SECRET || process.env.SUPABASE_JWT_SECRET || '';
+  if (process.env.NODE_ENV === 'production' && jwtSecret.length < 32) {
+    server.log.error('JWT_SECRET / SUPABASE_JWT_SECRET must be at least 32 characters in production');
+    process.exit(1);
+  }
+
   // Register plugins
   await server.register(fastifyJwt, {
-    secret: process.env.SUPABASE_JWT_SECRET || 'handular-dev-jwt-secret',
+    secret: jwtSecret || 'local-only-non-prod-secret-change-me',
   });
   await server.register(authPlugin);
 
@@ -174,15 +181,25 @@ async function main() {
   keepDbWarm();
   setInterval(keepDbWarm, 6 * 60 * 60 * 1000);
 
-  // Setup periodic background debouncer sweeper (runs every 15s)
+  // Setup periodic background debouncer & request expiry sweeper (runs every 15s)
   setInterval(async () => {
     try {
       const processed = await debouncerService.sweepExpiredBatches();
       if (processed.length > 0) {
         server.log.info(`Swept and processed ${processed.length} expired inbound batches.`);
       }
+      const expired = await prisma.buyerRequest.updateMany({
+        where: {
+          status: { in: ['OPEN', 'BROADCASTED', 'OFFERS_READY'] },
+          expiresAt: { lte: new Date() },
+        },
+        data: { status: 'EXPIRED' },
+      });
+      if (expired.count > 0) {
+        server.log.info(`Marked ${expired.count} expired buyer request(s) as EXPIRED.`);
+      }
     } catch (e: any) {
-      server.log.error({ err: e }, 'Debouncer sweep error');
+      server.log.error({ err: e }, 'Background sweep error');
     }
   }, 15000);
 

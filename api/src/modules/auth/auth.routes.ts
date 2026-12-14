@@ -130,51 +130,6 @@ export async function authRoutes(fastify: FastifyInstance) {
     }
   );
 
-  // 1C. Direct Student Registration (kept for compatibility; sends welcome email)
-  fastify.post(
-    '/api/v1/auth/register',
-    { preHandler: [rateLimitAuthPw] },
-    async (request: FastifyRequest, reply: FastifyReply) => {
-      const parse = RegisterSchema.safeParse(request.body);
-      if (!parse.success) {
-        return reply.status(400).send({
-          error: 'Validation failed',
-          details: parse.error.errors,
-        });
-      }
-
-      const { email, password, fullName, phone, campus } = parse.data;
-      const existing = await prisma.studentUser.findUnique({
-        where: { email: email.toLowerCase() },
-      });
-
-      if (existing) {
-        return reply.status(409).send({ error: 'An account with this email already exists' });
-      }
-
-      const passwordHash = hashPassword(password);
-      const user = await prisma.studentUser.create({
-        data: {
-          email: email.toLowerCase(),
-          passwordHash,
-          fullName,
-          phone,
-          campus,
-        },
-      });
-
-      const { token, refreshToken } = issueStudentSession(fastify, user);
-      emailService.sendWelcomeEmail(user.email, user.fullName).catch(() => {});
-
-      return reply.status(201).send({
-        message: 'Account created successfully',
-        token,
-        refreshToken,
-        user: serializeUser(user),
-      });
-    }
-  );
-
   // 2. Student Login
   fastify.post(
     '/api/v1/auth/login',

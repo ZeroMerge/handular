@@ -5,6 +5,15 @@ import { prisma } from '../common/prisma';
 export async function webhookRoutes(fastify: FastifyInstance) {
   // 1. WhatsApp Webhook (Evolution API / Baileys format)
   const whatsappHandler = async (request: any, reply: any) => {
+    const expectedKey = process.env.EVOLUTION_API_KEY;
+    if (expectedKey && expectedKey !== 'local-evolution-key') {
+      const providedKey =
+        request.headers['apikey'] || request.headers['x-webhook-secret'];
+      if (providedKey !== expectedKey) {
+        return reply.status(401).send({ error: 'Unauthorized webhook request' });
+      }
+    }
+
     const body = request.body as any;
 
     try {
@@ -55,6 +64,14 @@ export async function webhookRoutes(fastify: FastifyInstance) {
 
   // 2. Telegram Webhook (grammY format)
   fastify.post('/webhooks/telegram', async (request, reply) => {
+    const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
+    if (expectedSecret && expectedSecret !== 'local-telegram-webhook-secret') {
+      const providedSecret = request.headers['x-telegram-bot-api-secret-token'];
+      if (providedSecret !== expectedSecret) {
+        return reply.status(401).send({ error: 'Unauthorized Telegram webhook' });
+      }
+    }
+
     const update = request.body as any;
 
     try {

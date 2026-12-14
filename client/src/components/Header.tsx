@@ -11,6 +11,8 @@ interface HeaderProps {
   onSelectTab: (tab: 'wizard' | 'orders' | 'profile') => void;
   currentUser: StudentUser | null;
   onToggleSidebar?: () => void;
+  onSignInClick?: () => void;
+  onVendorApplyClick?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -18,6 +20,8 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectTab,
   currentUser,
   onToggleSidebar,
+  onSignInClick,
+  onVendorApplyClick,
 }) => {
   const defaultAvatar = currentUser
     ? `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(
@@ -79,9 +83,18 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </div>
 
-          {/* Right: Round Profile Picture (Compact and smaller) */}
-          <div className="flex items-center gap-2">
-            {currentUser && (
+          {/* Right: Vendor link + Profile / Sign In */}
+          <div className="flex items-center gap-3">
+            {onVendorApplyClick && (
+              <button
+                type="button"
+                onClick={onVendorApplyClick}
+                className="hidden sm:inline-block text-xs text-[#666666] hover:text-[#10393b] transition-colors cursor-pointer"
+              >
+                Sell on Handular
+              </button>
+            )}
+            {currentUser ? (
               <button
                 onClick={() => onSelectTab('profile')}
                 className={`relative w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden transition-all cursor-pointer ${
@@ -96,6 +109,14 @@ export const Header: React.FC<HeaderProps> = ({
                   alt={currentUser.fullName}
                   className="w-full h-full object-cover rounded-full"
                 />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onSignInClick}
+                className="h-8 px-3.5 rounded-[8px] bg-[#10393b] hover:bg-[#154b4d] text-white text-xs font-normal transition-colors cursor-pointer"
+              >
+                Sign In
               </button>
             )}
           </div>

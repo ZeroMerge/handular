@@ -8,14 +8,16 @@ import { DealConfirmed } from './components/DealConfirmed';
 import { LiveTracker } from './components/LiveTracker';
 import { AuthScreen } from './components/AuthScreen';
 import { ChatSidebar } from './components/ChatSidebar';
+import { VendorApplyPage } from './components/VendorApplyPage';
+import { usePathname, navigate } from './lib/router';
 import { StudentUser, ChatSessionSummary } from './types';
 
 const getApiBaseUrl = () => {
-  const envUrl = import.meta.env.VITE_API_URL;
+  const envUrl = import.meta.env.VITE_API_URL?.trim();
   if (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1')) {
-    return envUrl;
+    return envUrl.replace(/\/+$/, '');
   }
-  return '';
+  return import.meta.env.PROD ? 'https://handular-api.onrender.com' : '';
 };
 
 const API_BASE_URL = getApiBaseUrl();
@@ -23,6 +25,7 @@ const API_BASE_URL = getApiBaseUrl();
 type ViewMode = 'wizard' | 'orders' | 'profile' | 'offers' | 'confirmed' | 'tracker';
 
 export function App() {
+  const pathname = usePathname();
   const [view, setView] = useState<ViewMode>('wizard');
   const [currentToken, setCurrentToken] = useState<string>('');
 
@@ -101,21 +104,48 @@ export function App() {
     setIsInitializingAuth(false);
   }, []);
 
-  // Read URL query params on initial load
+  // Sync view & token from URL pathname or query params
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const token = params.get('token');
+    const queryToken = params.get('token');
     const viewParam = params.get('view') as ViewMode | null;
 
-    if (token) {
-      setCurrentToken(token.toUpperCase());
+    if (pathname.startsWith('/offers/')) {
+      setCurrentToken(pathname.replace('/offers/', '').toUpperCase());
+      setView('offers');
+      return;
+    }
+    if (pathname.startsWith('/tracker/')) {
+      setCurrentToken(pathname.replace('/tracker/', '').toUpperCase());
+      setView('tracker');
+      return;
+    }
+    if (pathname.startsWith('/confirmed/')) {
+      setCurrentToken(pathname.replace('/confirmed/', '').toUpperCase());
+      setView('confirmed');
+      return;
+    }
+    if (pathname === '/orders') {
+      setView('orders');
+      return;
+    }
+    if (pathname === '/profile') {
+      setView('profile');
+      return;
+    }
+    if (queryToken) {
+      setCurrentToken(queryToken.toUpperCase());
       if (viewParam && ['offers', 'confirmed', 'tracker', 'orders', 'profile'].includes(viewParam)) {
         setView(viewParam);
       } else {
         setView('offers');
       }
+      return;
     }
-  }, []);
+    if (pathname === '/') {
+      setView('wizard');
+    }
+  }, [pathname]);
 
   const handleAuthSuccess = (user: StudentUser, token: string, refreshToken?: string) => {
     setCurrentUser(user);
@@ -155,6 +185,9 @@ export function App() {
             })
             .catch(() => {});
         }
+      }
+      if (pathname === '/login') {
+        navigate('/');
       }
     } catch (err) {
       console.warn('Failed to save session to localStorage:', err);
@@ -253,57 +286,59 @@ export function App() {
   const handleRequestSubmitted = (token: string) => {
     setCurrentToken(token);
     setView('tracker');
-    const url = new URL(window.location.href);
-    url.searchParams.set('token', token);
-    url.searchParams.set('view', 'tracker');
-    window.history.pushState({}, '', url.toString());
+    navigate(`/tracker/${token}`);
   };
 
   const handleSelectOffer = async (offerId: string) => {
     try {
       await fetch(`${API_BASE_URL}/api/v1/offers/${currentToken}/select`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken || localStorage.getItem('handular_token') || ''}`,
+        },
         body: JSON.stringify({ offerId }),
       });
       setView('confirmed');
-      const url = new URL(window.location.href);
-      url.searchParams.set('view', 'confirmed');
-      window.history.pushState({}, '', url.toString());
+      navigate(`/confirmed/${currentToken}`);
     } catch (err) {
       console.error('Failed to select offer:', err);
       setView('confirmed');
+      navigate(`/confirmed/${currentToken}`);
     }
   };
 
   const handleSelectTab = (tab: 'wizard' | 'orders' | 'profile') => {
     setView(tab);
-    const url = new URL(window.location.href);
     if (tab === 'wizard') {
-      url.searchParams.delete('token');
-      url.searchParams.delete('view');
-    } else {
-      url.searchParams.set('view', tab);
+      navigate('/');
+    } else if (tab === 'orders') {
+      navigate('/orders');
+    } else if (tab === 'profile') {
+      navigate('/profile');
     }
-    window.history.pushState({}, '', url.toString());
   };
 
   const handleSelectRequestFromOrders = (publicToken: string) => {
     setCurrentToken(publicToken);
     setView('offers');
-    const url = new URL(window.location.href);
-    url.searchParams.set('token', publicToken);
-    url.searchParams.set('view', 'offers');
-    window.history.pushState({}, '', url.toString());
+    navigate(`/offers/${publicToken}`);
   };
 
   const handleCloseOfferPeek = () => {
     setView('orders');
-    const url = new URL(window.location.href);
-    url.searchParams.delete('token');
-    url.searchParams.set('view', 'orders');
-    window.history.pushState({}, '', url.toString());
+    navigate('/orders');
   };
+
+  // Public self-serve Vendor Onboarding route
+  if (pathname === '/vendor/apply') {
+    return (
+      <VendorApplyPage
+        apiBaseUrl={API_BASE_URL}
+        onBackHome={() => navigate('/')}
+      />
+    );
+  }
 
   // While validating initial session token
   if (isInitializingAuth) {
@@ -314,17 +349,23 @@ export function App() {
     );
   }
 
-  // If not logged in, render the clean Handular Login / Registration entry screen
-  if (!currentUser || !authToken) {
+  // Show AuthScreen on /login OR when accessing protected views while logged out
+  const isProtectedView = view !== 'wizard';
+  if (pathname === '/login' || (isProtectedView && (!currentUser || !authToken))) {
     return (
       <AuthScreen
         apiBaseUrl={API_BASE_URL}
         onAuthSuccess={handleAuthSuccess}
+        onBack={() => {
+          setView('wizard');
+          navigate('/');
+        }}
+        onVendorApply={() => navigate('/vendor/apply')}
       />
     );
   }
 
-  // Once authenticated, render main client portal
+  // Render main client portal (students see Request Wizard immediately without forced login)
   return (
     <div className="min-h-screen bg-[#f5f4ef] text-[#10393b] flex flex-col font-sans selection:bg-[#10393b] selection:text-white">
       <Header
@@ -332,6 +373,8 @@ export function App() {
         onSelectTab={handleSelectTab}
         currentUser={currentUser}
         onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+        onSignInClick={() => navigate('/login')}
+        onVendorApplyClick={() => navigate('/vendor/apply')}
       />
 
       {/* ChatGPT-Style Left Drawer Sidebar */}
@@ -360,11 +403,12 @@ export function App() {
                 } catch {}
                 fetchChats();
               }}
+              onRequireAuth={() => navigate('/login')}
             />
           </div>
         )}
 
-        {(view === 'orders' || view === 'offers') && (
+        {(view === 'orders' || view === 'offers') && authToken && currentUser && (
           <div key="orders-view" className="animate-chat-morph">
             <OrdersView
               apiBaseUrl={API_BASE_URL}
@@ -387,7 +431,7 @@ export function App() {
           />
         )}
 
-        {view === 'profile' && (
+        {view === 'profile' && authToken && currentUser && (
           <div key="profile-view" className="animate-chat-morph">
             <ProfileView
               user={currentUser}

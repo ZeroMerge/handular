@@ -1,9 +1,7 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import crypto from 'crypto';
-
-const prisma = new PrismaClient();
+import { prisma } from '../common/prisma';
 
 // Simple, zero-dependency robust password hashing using native crypto
 function hashPassword(password: string): string {

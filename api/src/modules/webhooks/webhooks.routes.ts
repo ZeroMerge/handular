@@ -1,8 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { debouncerService } from '../debouncer/debouncer.service';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import { prisma } from '../common/prisma';
 
 export async function webhookRoutes(fastify: FastifyInstance) {
   // 1. WhatsApp Webhook (Evolution API / Baileys format)

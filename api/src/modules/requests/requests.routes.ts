@@ -1,9 +1,8 @@
 import { FastifyInstance } from 'fastify';
-import { PrismaClient, ProductCategory, RequestStatus } from '@prisma/client';
+import { ProductCategory, RequestStatus } from '@prisma/client';
 import { z } from 'zod';
 import { broadcastService } from '../broadcast/broadcast.service';
-
-const prisma = new PrismaClient();
+import { prisma } from '../common/prisma';
 
 const CreateRequestSchema = z.object({
   buyerName: z.string().min(2),

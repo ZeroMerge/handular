@@ -1,10 +1,9 @@
 import { FastifyInstance } from 'fastify';
-import { PrismaClient, ReviewStatus } from '@prisma/client';
+import { ReviewStatus } from '@prisma/client';
 import { z } from 'zod';
 import { broadcastService } from '../broadcast/broadcast.service';
 import { sharedStore } from '../common/store';
-
-const prisma = new PrismaClient();
+import { prisma } from '../common/prisma';
 
 const CreateSellerSchema = z.object({
   businessName: z.string().min(2),

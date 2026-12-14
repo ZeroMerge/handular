@@ -1,9 +1,8 @@
-import { PrismaClient, BatchStatus, ReviewStatus, ChannelType } from '@prisma/client';
+import { BatchStatus, ReviewStatus, ChannelType } from '@prisma/client';
 import { aiService } from '../ai/ai.service';
 import { mediaService } from '../media/media.service';
 import { sharedStore, InboundBatchRecord } from '../common/store';
-
-const prisma = new PrismaClient();
+import { prisma } from '../common/prisma';
 
 const DEBOUNCE_WINDOW_MS = 15 * 1000; // 15 seconds silence window for responsive campus testing
 

@@ -1,8 +1,6 @@
 import { debouncerService } from '../debouncer/debouncer.service';
-import { PrismaClient } from '@prisma/client';
 import { sharedStore } from '../common/store';
-
-const prisma = new PrismaClient();
+import { prisma } from '../common/prisma';
 
 export class TelegramService {
   private botToken: string = process.env.TELEGRAM_BOT_TOKEN || '';

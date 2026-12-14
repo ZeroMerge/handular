@@ -1,7 +1,6 @@
-import { PrismaClient, ChannelType, BroadcastStatus } from '@prisma/client';
+import { ChannelType, BroadcastStatus } from '@prisma/client';
 import { sharedStore } from '../common/store';
-
-const prisma = new PrismaClient();
+import { prisma } from '../common/prisma';
 
 export class BroadcastService {
   /**

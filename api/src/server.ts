@@ -1,7 +1,7 @@
 import fastify from 'fastify';
 import cors from '@fastify/cors';
 import dotenv from 'dotenv';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from './modules/common/prisma';
 import { requestRoutes } from './modules/requests/requests.routes';
 import { adminRoutes } from './modules/admin/admin.routes';
 import { webhookRoutes } from './modules/webhooks/webhooks.routes';
@@ -13,7 +13,6 @@ import { authPlugin } from './plugins/auth';
 
 dotenv.config();
 
-const prisma = new PrismaClient();
 const server = fastify({
   logger: {
     level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
@@ -179,6 +178,15 @@ async function main() {
 
     // Launch Telegram long-polling bot listener (dev & prod)
     await telegramService.startPolling();
+
+    const shutdown = async () => {
+      telegramService.stopPolling();
+      await server.close();
+      await prisma.$disconnect();
+      process.exit(0);
+    };
+    process.on('SIGTERM', shutdown);
+    process.on('SIGINT', shutdown);
   } catch (err) {
     server.log.error(err);
     process.exit(1);

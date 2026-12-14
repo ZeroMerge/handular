@@ -4,7 +4,6 @@ services:
     runtime: node
     plan: free
     region: oregon
-    rootDir: api
     autoDeploy: false
     healthCheckPath: /health
     buildCommand: npm install --no-audit --no-fund && npx prisma generate && npm run build
@@ -26,9 +25,15 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
-      - key: SUPABASE_URL
+      - key: CLOUDFLARE_ACCOUNT_ID
         sync: false
-      - key: SUPABASE_ANON_KEY
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
         sync: false
       - key: SUPABASE_JWT_SECRET
         sync: false

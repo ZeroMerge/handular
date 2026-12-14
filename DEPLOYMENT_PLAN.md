@@ -72,7 +72,7 @@ Since you are the **only developer**, we skip heavy PR-approval gates and keep t
 
 ## 5. `render.yaml` Blueprint Strategy (Portability & Scaling)
 
-Using a root `render.yaml` file gives you **Infrastructure-as-Code**:
+Using an `api/render.yaml` file gives you **Infrastructure-as-Code** (when creating the Blueprint in Render, set **Blueprint Path** to `api/render.yaml` or **Root Directory** to `api`):
 - **1-Click Account Migration**: If you ever open a new Render account to scale or split services (e.g., a second Render account for Evolution API or more free hours), you just connect the GitHub repo as a **Blueprint** and Render sets up the service identically.
 - **Defined in `render.yaml`**:
   - Service type: `web` (`plan: free`)
@@ -118,7 +118,7 @@ Using a root `render.yaml` file gives you **Infrastructure-as-Code**:
 
 ## 7. Next Implementation Steps (When You Say "Go")
 
-1. Create `render.yaml` at repo root (Blueprint for `handular-api`).
+1. Create `api/render.yaml` (Blueprint for `handular-api`).
 2. Create `client/vercel.json` and `admin/vercel.json` (SPA routing rewrites).
 3. Create `.github/workflows/ci-cd.yml` (fast build/typecheck gate on `dev` & `main` + Render Deploy Hook + `/health` verification).
 4. Check `api/src/server.ts` CORS config to ensure `https://app.handular.com` and `https://platform.handular.com` work cleanly.

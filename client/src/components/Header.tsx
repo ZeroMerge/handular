@@ -5,6 +5,7 @@ import {
   Bars3BottomLeftIcon,
 } from './ui/icons';
 import { StudentUser } from '../types';
+import { UserAvatar } from './ui/UserAvatar';
 
 interface HeaderProps {
   activeTab: 'wizard' | 'orders' | 'profile' | 'offers' | 'confirmed' | 'tracker';
@@ -23,14 +24,6 @@ export const Header: React.FC<HeaderProps> = ({
   onSignInClick,
   onVendorApplyClick,
 }) => {
-  const defaultAvatar = currentUser
-    ? `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(
-        currentUser.fullName
-      )}&backgroundColor=10393b&textColor=ffffff`
-    : '';
-
-  const avatarUrl = currentUser?.avatarUrl || defaultAvatar;
-
   return (
     <>
       {/* Top Header - ZERO BORDERS, ZERO SHADOWS */}
@@ -104,10 +97,11 @@ export const Header: React.FC<HeaderProps> = ({
                 }`}
                 title="Student Profile"
               >
-                <img
-                  src={avatarUrl}
-                  alt={currentUser.fullName}
-                  className="w-full h-full object-cover rounded-full"
+                <UserAvatar
+                  name={currentUser.fullName}
+                  avatarUrl={currentUser.avatarUrl}
+                  className="w-full h-full"
+                  textClassName="text-[11px]"
                 />
               </button>
             ) : (

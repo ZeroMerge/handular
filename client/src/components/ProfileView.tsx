@@ -9,6 +9,7 @@ import {
 } from './ui/icons';
 import { StudentUser } from '../types';
 import { Button } from './ui/button';
+import { UserAvatar } from './ui/UserAvatar';
 import { uploadImageDirect } from '../lib/cloudinary';
 
 interface ProfileViewProps {
@@ -31,13 +32,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [isUpdating, setIsUpdating] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Default deterministic avatar if no image set
-  const defaultAvatar = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(
-    user.fullName
-  )}&backgroundColor=10393b&textColor=ffffff`;
-
-  const currentAvatar = user.avatarUrl || defaultAvatar;
 
   // Ultra-fast client-side canvas sanitizer:
   // Strips all EXIF, GPS coordinates, device tags & converts to optimized lightweight image within 15ms
@@ -181,10 +175,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         {/* Avatar Section - Centered Round Profile Picture & Clean Upload Action */}
         <div className="flex flex-col items-center text-center">
           <div className="relative group mb-2">
-            <img
-              src={currentAvatar}
-              alt={user.fullName}
-              className="w-24 h-24 rounded-full object-cover ring-4 ring-[#eceae2] transition-transform"
+            <UserAvatar
+              name={user.fullName}
+              avatarUrl={user.avatarUrl}
+              className="w-24 h-24 ring-4 ring-[#eceae2] transition-transform"
+              textClassName="text-2xl"
             />
             <button
               onClick={() => fileInputRef.current?.click()}

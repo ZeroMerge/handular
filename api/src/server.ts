@@ -7,6 +7,7 @@ import { requestRoutes } from './modules/requests/requests.routes';
 import { adminRoutes } from './modules/admin/admin.routes';
 import { webhookRoutes } from './modules/webhooks/webhooks.routes';
 import { authRoutes } from './modules/auth/auth.routes';
+import { hashPassword } from './modules/auth/otp.service';
 import { chatRoutes } from './modules/chats/chat.routes';
 import { mediaRoutes } from './modules/media/media.routes';
 import { debouncerService } from './modules/debouncer/debouncer.service';
@@ -169,6 +170,30 @@ async function main() {
   await server.register(authRoutes);
   await server.register(chatRoutes);
   await server.register(mediaRoutes);
+
+  // Seed initial Admin account strictly from server environment variables (never hardcoded, no remote setup)
+  const envAdminEmail = process.env.ADMIN_EMAIL?.toLowerCase().trim();
+  const envAdminPassword = process.env.ADMIN_PASSWORD?.trim();
+  if (envAdminEmail && envAdminPassword) {
+    try {
+      const existingAdmin = await prisma.staffProfile.findUnique({
+        where: { email: envAdminEmail },
+      });
+      if (!existingAdmin) {
+        await prisma.staffProfile.create({
+          data: {
+            email: envAdminEmail,
+            fullName: 'Handular Admin',
+            passwordHash: hashPassword(envAdminPassword),
+            role: 'ADMIN',
+          },
+        });
+        server.log.info(`Seeded Admin account from environment for ${envAdminEmail}`);
+      }
+    } catch (e: any) {
+      server.log.warn({ err: e?.message }, 'Admin env seed check failed');
+    }
+  }
 
   // Keep Supabase PostgreSQL active so free-tier DB never auto-pauses (every 6 hours)
   const keepDbWarm = async () => {

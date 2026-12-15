@@ -133,8 +133,6 @@ export async function adminRoutes(fastify: FastifyInstance) {
     const path = request.url.split('?')[0];
     if (
       path === '/api/v1/admin/login' ||
-      path === '/api/v1/admin/setup-status' ||
-      path === '/api/v1/admin/setup' ||
       path === '/api/v1/sellers/apply'
     ) {
       return;
@@ -142,72 +140,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
     await authenticateStaff(request, reply);
   });
 
-  // 0A. Check if initial admin account setup is needed
-  fastify.get('/api/v1/admin/setup-status', async (_request, reply) => {
-    const count = await prisma.staffProfile.count();
-    return reply.send({ needsSetup: count === 0 });
-  });
-
-  // 0B. First-Time Admin Setup (only allowed when 0 StaffProfile rows exist)
-  fastify.post(
-    '/api/v1/admin/setup',
-    { preHandler: [rateLimitAuthPw] },
-    async (request, reply) => {
-      const { email, fullName, password } = (request.body as {
-        email?: string;
-        fullName?: string;
-        password?: string;
-      }) || {};
-
-      if (!email || !fullName || !password || password.length < 8) {
-        return reply.status(400).send({
-          error: 'Valid email, full name, and password (min 8 characters) are required',
-        });
-      }
-
-      const existingCount = await prisma.staffProfile.count();
-      if (existingCount > 0) {
-        return reply.status(403).send({
-          error: 'Initial setup already completed. Please sign in.',
-        });
-      }
-
-      const normalizedEmail = email.toLowerCase().trim();
-      const staff = await prisma.staffProfile.create({
-        data: {
-          email: normalizedEmail,
-          fullName: fullName.trim(),
-          passwordHash: hashPassword(password),
-          role: 'ADMIN',
-        },
-      });
-
-      const token = fastify.jwt.sign(
-        { sub: staff.id, email: staff.email, role: staff.role },
-        { expiresIn: '7d' }
-      );
-
-      recordAudit(
-        'ADMIN_SETUP',
-        staff.email,
-        'SYSTEM',
-        `Initial Admin account created for ${staff.email}`,
-        staff.id
-      );
-
-      return reply.status(201).send({
-        token,
-        user: {
-          id: staff.id,
-          email: staff.email,
-          name: staff.fullName,
-          role: staff.role,
-        },
-      });
-    }
-  );
-
-  // 0C. Staff & Admin Login (PostgreSQL StaffProfile + rate-limited)
+  // 0A. Staff & Admin Login (PostgreSQL StaffProfile + rate-limited)
   fastify.post(
     '/api/v1/admin/login',
     { preHandler: [rateLimitAuthPw] },

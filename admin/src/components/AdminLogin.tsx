@@ -1,12 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   EnvelopeIcon,
   LockClosedIcon,
-  UserIcon,
   EyeIcon,
   EyeSlashIcon,
   ExclamationCircleIcon,
-  ArrowPathIcon,
 } from './ui/icons';
 import { Button } from './ui/button';
 
@@ -19,22 +17,11 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
   apiBaseUrl,
   onLoginSuccess,
 }) => {
-  const [needsSetup, setNeedsSetup] = useState(false);
-  const [checkingSetup, setCheckingSetup] = useState(true);
-  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch(`${apiBaseUrl}/api/v1/admin/setup-status`)
-      .then((res) => (res.ok ? res.json() : { needsSetup: false }))
-      .then((data) => setNeedsSetup(Boolean(data?.needsSetup)))
-      .catch(() => setNeedsSetup(false))
-      .finally(() => setCheckingSetup(false));
-  }, [apiBaseUrl]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,17 +29,10 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
     setLoading(true);
 
     try {
-      const endpoint = needsSetup
-        ? `${apiBaseUrl}/api/v1/admin/setup`
-        : `${apiBaseUrl}/api/v1/admin/login`;
-      const payload = needsSetup
-        ? { email: email.trim(), fullName: fullName.trim(), password }
-        : { email: email.trim(), password };
-
-      const res = await fetch(endpoint, {
+      const res = await fetch(`${apiBaseUrl}/api/v1/admin/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -66,14 +46,6 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
     }
   };
 
-  if (checkingSetup) {
-    return (
-      <div className="min-h-screen bg-[#f5f4ef] flex items-center justify-center">
-        <ArrowPathIcon className="w-6 h-6 text-[#10393b] animate-spin-smooth" />
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-[#f5f4ef] flex flex-col items-center justify-center px-5 py-10 font-sans selection:bg-[#10393b] selection:text-white">
       <div className="w-full max-w-[360px]">
@@ -84,7 +56,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
             className="w-12 h-12 rounded-[12px] object-contain mb-4"
           />
           <h1 className="text-[28px] font-medium tracking-[-0.025em] text-[#10393b]">
-            {needsSetup ? 'Create Admin' : 'Admin Portal'}
+            Admin Portal
           </h1>
         </div>
 
@@ -96,22 +68,6 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-3">
-          {needsSetup && (
-            <div className="relative">
-              <UserIcon className="w-4 h-4 text-[#8e8e93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                autoComplete="name"
-                aria-label="Full Name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Full Name"
-                className="w-full h-12 pl-10 pr-4 rounded-[12px] bg-[#eceae2] focus:bg-white text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
-                required
-              />
-            </div>
-          )}
-
           <div className="relative">
             <EnvelopeIcon className="w-4 h-4 text-[#8e8e93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -130,14 +86,13 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
             <LockClosedIcon className="w-4 h-4 text-[#8e8e93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type={showPassword ? 'text' : 'password'}
-              autoComplete={needsSetup ? 'new-password' : 'current-password'}
+              autoComplete="current-password"
               aria-label="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={needsSetup ? 'Password (min 8 characters)' : 'Password'}
+              placeholder="Password"
               className="w-full h-12 pl-10 pr-10 rounded-[12px] bg-[#eceae2] focus:bg-white text-[15px] text-[#10393b] placeholder:text-[#8e8e93] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15 font-normal"
               required
-              minLength={needsSetup ? 8 : 1}
             />
             <button
               type="button"
@@ -153,17 +108,10 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
             <Button
               type="submit"
               variant="primary"
-              size="lg"
-              className="w-full h-12 rounded-[12px] text-[15px] font-medium"
               disabled={loading}
+              className="w-full h-12 rounded-[12px] text-[15px] font-medium"
             >
-              {loading ? (
-                <ArrowPathIcon className="w-4 h-4 animate-spin-smooth text-white" />
-              ) : needsSetup ? (
-                'Create Admin Account'
-              ) : (
-                'Sign In'
-              )}
+              {loading ? 'Signing in...' : 'Sign In'}
             </Button>
           </div>
         </form>

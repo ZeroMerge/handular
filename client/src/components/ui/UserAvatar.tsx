@@ -21,19 +21,24 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
   className = 'w-8 h-8',
   textClassName = 'text-xs',
 }) => {
+  const dicebearUrl = `https://api.dicebear.com/11.x/glyphs/svg?seed=${encodeURIComponent(
+    name || 'User'
+  )}`;
+  const effectiveSrc = avatarUrl || dicebearUrl;
+
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
     setImgFailed(false);
-  }, [avatarUrl]);
+  }, [effectiveSrc]);
 
-  if (avatarUrl && !imgFailed) {
+  if (!imgFailed) {
     return (
       <img
-        src={avatarUrl}
+        src={effectiveSrc}
         alt={name}
         onError={() => setImgFailed(true)}
-        className={`${className} rounded-full object-cover`}
+        className={`${className} rounded-full object-cover bg-[#eceae2]`}
       />
     );
   }

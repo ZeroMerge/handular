@@ -202,7 +202,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f4ef] flex flex-col items-center justify-center px-5 py-10 font-sans selection:bg-[#10393b] selection:text-white">
+    <div className="min-h-screen bg-[#f5f4ef] flex flex-col items-center justify-center px-5 py-10 selection:bg-[#10393b] selection:text-white">
       <div className="w-full max-w-[360px]">
         <div className="flex flex-col items-center text-center mb-7">
           <img
@@ -357,7 +357,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="6-Digit Code"
-                  className="w-full h-12 px-4 rounded-[12px] bg-[#eceae2] focus:bg-white text-center text-lg tracking-[0.35em] font-mono text-[#10393b] placeholder:text-[#8e8e93] placeholder:tracking-normal placeholder:font-sans placeholder:text-[15px] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15"
+                  className="w-full h-12 px-4 rounded-[12px] bg-[#eceae2] focus:bg-white text-center text-lg tracking-[0.35em] text-[#10393b] placeholder:text-[#8e8e93] placeholder:tracking-normal placeholder:text-[15px] outline-none transition-all focus:ring-4 focus:ring-[#30c5ce]/15"
                   required
                 />
               </div>

@@ -261,11 +261,18 @@ export function useAdminDashboard() {
     );
 
     try {
-      await adminFetch(`${API_BASE_URL}/api/v1/admin/offers/${targetReview.id}/approve`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ overridePrice: editPrice, overrideGrade: editGrade }),
-      });
+      const res = await adminFetch(
+        `${API_BASE_URL}/api/v1/admin/reviews/${targetReview.id}/approve`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ price: editPrice, conditionGrade: editGrade }),
+        }
+      );
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        setActionMessage(errData.error || 'Could not approve offer.');
+      }
       fetchDashboardData();
     } catch (e) {
       console.warn('Real-time approve sync:', e);
@@ -293,11 +300,18 @@ export function useAdminDashboard() {
     setActionMessage(`Declined ${targetReview.brand} ${targetReview.model}. Vendor notified.`);
 
     try {
-      await adminFetch(`${API_BASE_URL}/api/v1/admin/offers/${targetReview.id}/reject`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason: finalReason }),
-      });
+      const res = await adminFetch(
+        `${API_BASE_URL}/api/v1/admin/reviews/${targetReview.id}/reject`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: finalReason }),
+        }
+      );
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        setActionMessage(errData.error || 'Could not decline offer.');
+      }
       fetchDashboardData();
     } catch (e) {
       console.warn('Real-time decline sync:', e);

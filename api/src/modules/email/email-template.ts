@@ -41,7 +41,7 @@ export function renderHandularEmailTemplate(opts: HandularEmailTemplateOptions):
   const codeBlock = opts.otpCode
     ? `
       <div style="background-color:#eceae2;border-radius:12px;padding:24px 16px;text-align:center;margin:24px 0;">
-        <div style="font-size:32px;font-weight:700;letter-spacing:0.28em;color:#10393b;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;padding-left:0.28em;">
+        <div style="font-size:32px;font-weight:700;letter-spacing:0.22em;color:#10393b;font-family:'Inter Tight',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-variant-numeric:tabular-nums;padding-left:0.22em;">
           ${escapeHtml(opts.otpCode)}
         </div>
         ${
@@ -85,7 +85,7 @@ export function renderHandularEmailTemplate(opts: HandularEmailTemplateOptions):
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
   <title>${title}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f5f4ef;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<body style="margin:0;padding:0;background-color:#f5f4ef;font-family:'Inter Tight',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f5f4ef;padding:32px 16px;">
     <tr>
       <td align="center">

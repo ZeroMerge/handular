@@ -213,7 +213,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               onClick={() => fileInputRef.current?.click()}
               disabled={isUpdating}
             >
-              {isUpdating ? 'Optimizing...' : 'Upload Photo'}
+              {isUpdating ? 'Saving...' : 'Upload Photo'}
             </Button>
           </div>
 

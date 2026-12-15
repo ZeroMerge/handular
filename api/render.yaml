@@ -41,7 +41,7 @@ services:
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM
-        value: Handular <noreply@handular.com>
+        value: Handular <noreply@mail.handular.com>
       - key: EVOLUTION_API_URL
         sync: false
       - key: EVOLUTION_API_KEY

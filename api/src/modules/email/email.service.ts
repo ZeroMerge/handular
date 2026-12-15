@@ -5,7 +5,7 @@ export class EmailService {
 
   private getConfig() {
     const apiKey = process.env.RESEND_API_KEY;
-    const from = process.env.EMAIL_FROM || 'Handular <noreply@handular.com>';
+    const from = process.env.EMAIL_FROM || 'Handular <noreply@mail.handular.com>';
     const isConfigured = !!apiKey && !apiKey.includes('placeholder');
     return { apiKey, from, isConfigured };
   }

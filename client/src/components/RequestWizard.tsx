@@ -790,7 +790,11 @@ export const RequestWizard: React.FC<RequestWizardProps> = ({
     setIsRefreshingOffers(true);
     const startTime = Date.now();
     try {
-      const res = await fetch(`${apiBaseUrl}/api/v1/offers/${token}`);
+      const res = await fetch(`${apiBaseUrl}/api/v1/offers/${token}`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('handular_token') || ''}`,
+        },
+      });
       const data = await res.json();
       if (res.ok && data.offers) {
         setOffers(data.offers);

@@ -2,9 +2,9 @@ import crypto from 'crypto';
 
 export class MediaService {
   private getCredentials() {
-    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-    const apiKey = process.env.CLOUDINARY_API_KEY;
-    const apiSecret = process.env.CLOUDINARY_API_SECRET;
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+    const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+    const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
     const isConfigured =
       !!cloudName &&
       !!apiKey &&
@@ -27,11 +27,6 @@ export class MediaService {
     if (url.includes('res.cloudinary.com')) {
       if (url.includes('f_avif')) return url;
       return url.replace('/upload/', `/upload/f_avif,q_auto:good,w_${width}/`);
-    }
-
-    // If Cloudinary is configured, proxy remote image through fetch URL
-    if (cloudName && !cloudName.includes('placeholder')) {
-      return `https://res.cloudinary.com/${cloudName}/image/fetch/f_avif,q_auto:good,w_${width}/${encodeURIComponent(url)}`;
     }
 
     // Unsplash or other CDNs: append modern format parameters

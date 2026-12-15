@@ -163,6 +163,17 @@ async function main() {
   });
   await server.register(authPlugin);
 
+  // Security headers on all API responses
+  server.addHook('onSend', async (_request, reply, payload) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('X-Frame-Options', 'DENY');
+    reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+    if (process.env.NODE_ENV === 'production') {
+      reply.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    return payload;
+  });
+
   // Register feature route modules
   await server.register(requestRoutes);
   await server.register(adminRoutes);

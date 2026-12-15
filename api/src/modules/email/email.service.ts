@@ -1,6 +1,8 @@
 import { renderHandularEmailTemplate } from './email-template';
 
 export class EmailService {
+  lastError: string | null = null;
+
   private getConfig() {
     const apiKey = process.env.RESEND_API_KEY;
     const from = process.env.EMAIL_FROM || 'Handular <noreply@handular.com>';
@@ -13,8 +15,10 @@ export class EmailService {
     subject: string;
     html: string;
   }): Promise<boolean> {
+    this.lastError = null;
     const { apiKey, from, isConfigured } = this.getConfig();
     if (!isConfigured || !apiKey) {
+      this.lastError = 'Email service is not configured (RESEND_API_KEY missing).';
       console.log(
         `[EmailService] (Preview - RESEND_API_KEY not set) To: ${params.to} | Subject: ${params.subject}`
       );
@@ -38,11 +42,13 @@ export class EmailService {
 
       if (!res.ok) {
         const errText = await res.text();
+        this.lastError = `Email delivery failed (${res.status}): ${errText}`;
         console.warn('[EmailService] Resend API error:', errText);
         return false;
       }
       return true;
-    } catch (err) {
+    } catch (err: any) {
+      this.lastError = err?.message || 'Email delivery request failed.';
       console.warn('[EmailService] Failed to send email:', err);
       return false;
     }

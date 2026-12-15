@@ -121,7 +121,7 @@ export class OtpService {
       data: { consumedAt: new Date() },
     });
 
-    await prisma.otpCode.create({
+    const otpRecord = await prisma.otpCode.create({
       data: {
         email,
         codeHash: this.hashCode(code),
@@ -136,7 +136,18 @@ export class OtpService {
       },
     });
 
-    await emailService.sendSignupOtp(email, code, params.fullName.trim());
+    const sent = await emailService.sendSignupOtp(email, code, params.fullName.trim());
+    if (!sent) {
+      await prisma.otpCode.update({
+        where: { id: otpRecord.id },
+        data: { consumedAt: new Date() },
+      });
+      throw new OtpServiceError(
+        emailService.lastError ||
+          'Could not send verification email. Please try again shortly.',
+        502
+      );
+    }
     return {
       message: 'Verification code sent to your email.',
       expiresInMinutes: this.OTP_EXPIRY_MINUTES,
@@ -255,7 +266,7 @@ export class OtpService {
       data: { consumedAt: new Date() },
     });
 
-    await prisma.otpCode.create({
+    const otpRecord = await prisma.otpCode.create({
       data: {
         email,
         codeHash: this.hashCode(code),
@@ -264,7 +275,18 @@ export class OtpService {
       },
     });
 
-    await emailService.sendPasswordResetCode(email, code);
+    const sent = await emailService.sendPasswordResetCode(email, code);
+    if (!sent) {
+      await prisma.otpCode.update({
+        where: { id: otpRecord.id },
+        data: { consumedAt: new Date() },
+      });
+      throw new OtpServiceError(
+        emailService.lastError ||
+          'Could not send password reset email. Please try again shortly.',
+        502
+      );
+    }
     return {
       message: 'If an account exists for that email, a 6-digit reset code has been sent.',
       expiresInMinutes: this.OTP_EXPIRY_MINUTES,

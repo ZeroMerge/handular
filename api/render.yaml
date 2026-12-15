@@ -17,7 +17,7 @@ services:
       - key: ADMIN_URL
         value: https://platform.handular.com
       - key: TELEGRAM_BOT_USERNAME
-        value: handular_campus_bot
+        value: HandularBot
       - key: DATABASE_URL
         sync: false
       - key: TELEGRAM_BOT_TOKEN
